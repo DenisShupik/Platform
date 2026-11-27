@@ -1,5 +1,5 @@
 <script lang="ts">
-	import * as Form from '$lib/components/ui/form'
+	import * as Form from '$lib/components/form'
 	import { Input } from '$lib/components/ui/input'
 	import { superForm } from 'sveltekit-superforms'
 	import { vCreateForumRequestBody } from '$lib/utils/client/valibot.gen'
@@ -9,7 +9,7 @@
 	import { resolve } from '$app/paths'
 	import * as m from '$lib/paraglide/messages'
 	import { getLocale } from '$lib/paraglide/runtime'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import { CreateFormCard } from '$lib/components/app'
 	let { data } = $props()
 

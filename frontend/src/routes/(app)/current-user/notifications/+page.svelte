@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation'
+	import { refreshAll } from '$app/navigation'
 	import { NotificationView, Paginator } from '$lib/components/app'
 	import { internalNotificationStore } from '$lib/client/internal-notification-store.svelte'
 	import * as Empty from '$lib/components/ui/empty'
 	import BellIcon from '@lucide/svelte/icons/bell'
 	import type { PageProps } from './$types'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import * as m from '$lib/paraglide/messages'
 
 	let { data }: PageProps = $props()
 
 	async function handleNotificationChange() {
-		await Promise.all([invalidateAll(), internalNotificationStore.refreshUnreadCount()])
+		await Promise.all([refreshAll(), internalNotificationStore.refreshUnreadCount()])
 	}
 </script>
 

@@ -2,7 +2,7 @@
 	import { withApiLocale } from '$lib/client/api-options'
 	import { afterNavigate, goto } from '$app/navigation'
 	import { page } from '$app/state'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import {
 		getUsersBulk,
 		search,
@@ -203,7 +203,7 @@
 		sort: SearchSort,
 		refreshCurrent = false
 	) {
-		const url = new URL(resolve('/(app)/search'), page.url)
+		const url = new URL(resolve('/(app)/search'), page.url.href)
 
 		if (searchTerm) url.searchParams.set('q', searchTerm)
 		else url.searchParams.delete('q')
@@ -219,8 +219,8 @@
 			return
 		}
 
-		const href = url.search ? (`/search${url.search}` as `/search?${string}`) : '/search'
-		await goto(resolve(href))
+		const query = url.searchParams.toString()
+		await goto(resolve(query ? `search?${query}` : 'search'))
 	}
 
 	function loadMore() {

@@ -10,6 +10,7 @@ declare global {
 		interface Locals {
 			accessToken?: string
 			userId?: UserId
+			keycloakSessionExpired?: boolean
 		}
 		// interface PageData {}
 		// interface PageState {}

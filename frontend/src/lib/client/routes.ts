@@ -1,9 +1,9 @@
-import type { Pathname } from '$app/types'
+import type { Path } from '$app/types'
 import * as m from '$lib/paraglide/messages'
 
 export interface NavigationItem {
 	title: string
-	href: Pathname
+	href: Path
 	requiresAuth?: boolean
 	requiresAdministrationAccess?: boolean
 }
@@ -19,21 +19,21 @@ export const appNavigation: AppNavigation = {
 			get title() {
 				return m.nav_watched()
 			},
-			href: '/current-user/watched',
+			href: 'current-user/watched',
 			requiresAuth: true
 		},
 		{
 			get title() {
 				return m.nav_bookmarks()
 			},
-			href: '/current-user/bookmarks',
+			href: 'current-user/bookmarks',
 			requiresAuth: true
 		},
 		{
 			get title() {
 				return m.nav_administration()
 			},
-			href: '/administration',
+			href: 'administration',
 			requiresAuth: true,
 			requiresAdministrationAccess: true
 		}
@@ -43,7 +43,7 @@ export const appNavigation: AppNavigation = {
 			get title() {
 				return m.nav_profile()
 			},
-			href: '/settings/profile'
+			href: 'settings/profile'
 		}
 	]
 }

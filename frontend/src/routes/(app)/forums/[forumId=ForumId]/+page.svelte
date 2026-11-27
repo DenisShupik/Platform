@@ -5,7 +5,7 @@
 	import IconCategoryPlus from '~icons/tabler/category-plus'
 	import type { PageProps } from './$types'
 	import { Button } from '$lib/components/ui/button'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import { resolve } from '$app/paths'
 	import * as m from '$lib/paraglide/messages'
 

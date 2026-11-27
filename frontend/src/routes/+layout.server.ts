@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/public'
+import { PUBLIC_SSR_API_URL } from '$app/env/private'
 import { applyLocaleRequestHeader } from '$lib/client/locale-request'
 import { withApiLocale } from '$lib/client/api-options'
 import {
@@ -10,7 +10,7 @@ import { client } from '$lib/utils/client/client.gen'
 import type { LayoutServerLoad } from './$types'
 
 client.setConfig({
-	baseUrl: env.PUBLIC_SSR_API_URL,
+	baseUrl: PUBLIC_SSR_API_URL,
 	querySerializer: { array: { explode: false } },
 	throwOnError: true
 })
@@ -32,5 +32,9 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 			])
 		: [noPlatformAllowedActions, noAdministrationAllowedActions]
 
-	return { platformAllowedActions, administrationAllowedActions }
+	return {
+		platformAllowedActions,
+		administrationAllowedActions,
+		keycloakSessionExpired: locals.keycloakSessionExpired === true
+	}
 }

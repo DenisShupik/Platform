@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths'
-	import { PUBLIC_AVATAR_URL } from '$env/static/public'
+	import { PUBLIC_AVATAR_URL } from '$app/env/public'
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert'
 	import SearchIcon from '@lucide/svelte/icons/search'
 	import SearchXIcon from '@lucide/svelte/icons/search-x'
@@ -26,10 +26,10 @@
 
 	type SnippetPart = { text: string; highlighted: boolean }
 	type ResultHref =
-		| `/forums/${string}`
-		| `/categories/${string}`
-		| `/threads/${string}`
-		| `/threads/${string}?${string}`
+		| `forums/${string}`
+		| `categories/${string}`
+		| `threads/${string}`
+		| `threads/${string}?${string}`
 	let {
 		results,
 		users,
@@ -53,14 +53,14 @@
 	function resultHref(result: SearchResultDto): ResultHref | undefined {
 		switch (result.type) {
 			case SearchResultType.FORUM:
-				return result.forumId ? `/forums/${result.forumId}` : undefined
+				return result.forumId ? `forums/${result.forumId}` : undefined
 			case SearchResultType.CATEGORY:
-				return result.categoryId ? `/categories/${result.categoryId}` : undefined
+				return result.categoryId ? `categories/${result.categoryId}` : undefined
 			case SearchResultType.THREAD:
-				return result.threadId ? `/threads/${result.threadId}` : undefined
+				return result.threadId ? `threads/${result.threadId}` : undefined
 			case SearchResultType.POST:
 				if (!result.threadId || !result.postId) return undefined
-				return `/threads/${result.threadId}?post=${result.postId}#post-${result.postId}`
+				return `threads/${result.threadId}?post=${result.postId}#post-${result.postId}`
 		}
 	}
 
@@ -155,9 +155,9 @@
 				<h2 id="search-results-title" class="text-lg font-semibold text-balance">
 					{m.search_results_for({ term: searchedTerm })}
 				</h2>
-				<Badge variant="secondary" class="tabular-nums"
-					>{m.search_showing({ count: formatNumber(results.length) })}</Badge
-				>
+				<Badge variant="secondary" class="tabular-nums">
+					{m.search_showing({ count: formatNumber(results.length) })}
+				</Badge>
 			</div>
 
 			<Item.Group aria-label={m.search_results()}>
@@ -175,9 +175,9 @@
 									height="32"
 									loading="lazy"
 								/>
-								<Avatar.Fallback
-									>{author?.username.slice(0, 1).toUpperCase() ?? '?'}</Avatar.Fallback
-								>
+								<Avatar.Fallback>
+									{author?.username.slice(0, 1).toUpperCase() ?? '?'}
+								</Avatar.Fallback>
 							</Avatar.Root>
 						</Item.Media>
 						<Item.Content>

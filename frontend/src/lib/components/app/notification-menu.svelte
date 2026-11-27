@@ -60,11 +60,11 @@
 			<BellIcon />
 			{#if internalNotificationStore.unreadCount > 0}
 				<span class="pointer-events-none absolute -top-1 -right-1">
-					<Badge class="h-4 min-w-4 p-0.5 font-mono tabular-nums" variant="destructive"
-						>{internalNotificationStore.unreadCount > 99
+					<Badge class="h-4 min-w-4 p-0.5 font-mono tabular-nums" variant="destructive">
+						{internalNotificationStore.unreadCount > 99
 							? '99+'
-							: formatNumber(internalNotificationStore.unreadCount)}</Badge
-					>
+							: formatNumber(internalNotificationStore.unreadCount)}
+					</Badge>
 				</span>
 			{/if}
 		</Popover.Trigger>

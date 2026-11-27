@@ -23,6 +23,8 @@
 	"auth_cancelled_description": "You can try signing in again when you are ready.",
 	"auth_error_title": "Sign-in failed",
 	"auth_error_description": "Authentication could not be completed. Please try again.",
+	"auth_logout_error_title": "Log-out failed",
+	"auth_logout_error_description": "Could not complete log-out. Please try again.",
 	"theme_toggle": "Toggle theme",
 	"theme_light": "Light",
 	"theme_dark": "Dark",

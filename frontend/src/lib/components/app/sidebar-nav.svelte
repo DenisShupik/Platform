@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state'
-	import type { Pathname } from '$app/types'
+	import type { Path } from '$app/types'
 	import * as Sidebar from '$lib/components/ui/sidebar'
 	import { cn } from '$lib/utils.js'
 	import * as m from '$lib/paraglide/messages'
 	import { resolve } from '$app/paths'
 
-	type SidebarItem = { href: Pathname; title: string }
+	type SidebarItem = { href: Path; title: string }
 
 	let {
 		items,
@@ -14,7 +14,7 @@
 		class: className
 	}: { items: SidebarItem[]; label?: string; class?: string | null } = $props()
 
-	function isActive(href: Pathname) {
+	function isActive(href: Path) {
 		return page.url.pathname === resolve(href)
 	}
 </script>

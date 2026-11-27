@@ -23,6 +23,8 @@
 	"auth_cancelled_description": "Когда будете готовы, попробуйте войти снова.",
 	"auth_error_title": "Не удалось войти",
 	"auth_error_description": "Не удалось завершить аутентификацию. Попробуйте ещё раз.",
+	"auth_logout_error_title": "Не удалось выйти",
+	"auth_logout_error_description": "Не удалось завершить выход из учётной записи. Попробуйте ещё раз.",
 	"theme_toggle": "Переключить тему",
 	"theme_light": "Светлая",
 	"theme_dark": "Тёмная",

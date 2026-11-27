@@ -23,8 +23,10 @@
 	<a
 		href={resolve('/(app)/categories/[categoryId=CategoryId]', {
 			categoryId: category.categoryId
-		})}>{category.title}</a
+		})}
 	>
+		{category.title}
+	</a>
 	<div class="grid grid-flow-col items-center">
 		<TopicStat count={threadCount} class="hidden md:grid" />
 		<Separator orientation="vertical" class="hidden md:inline" />

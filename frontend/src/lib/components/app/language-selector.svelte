@@ -63,9 +63,9 @@
 			<DropdownMenu.Group>
 				{#each supportedLocales as locale (locale)}
 					<DropdownMenu.RadioItem value={locale} onclick={() => selectLocale(locale)}>
-						<span lang={locale}
-							>{locale === 'en' ? m.language_english() : m.language_russian()}</span
-						>
+						<span lang={locale}>
+							{locale === 'en' ? m.language_english() : m.language_russian()}
+						</span>
 					</DropdownMenu.RadioItem>
 				{/each}
 			</DropdownMenu.Group>

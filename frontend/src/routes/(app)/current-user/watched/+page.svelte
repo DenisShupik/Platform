@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation'
+	import { refreshAll } from '$app/navigation'
 	import { Paginator, WatchedThreadCard } from '$lib/components/app'
 	import * as Empty from '$lib/components/ui/empty'
 	import EyeIcon from '@lucide/svelte/icons/eye'
 	import type { PageProps } from './$types'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import * as m from '$lib/paraglide/messages'
 
 	let { data }: PageProps = $props()
 
 	async function handleUnsubscribe() {
-		await invalidateAll()
+		await refreshAll()
 	}
 </script>
 

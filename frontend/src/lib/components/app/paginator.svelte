@@ -29,7 +29,7 @@
 	page={currentPage}
 	{siblingCount}
 	onPageChange={async (p) => {
-		const url = new URL(page.url)
+		const url = new URL(page.url.href)
 		url.searchParams.set('page', String(p))
 		// The URL originates from SvelteKit's page state and therefore already includes the configured base.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve

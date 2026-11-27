@@ -5,14 +5,16 @@ import tailwindcss from '@tailwindcss/vite'
 import { sveltekit } from '@sveltejs/kit/vite'
 import adapter from '@sveltejs/adapter-node'
 import Icons from 'unplugin-icons/vite'
+import { fileURLToPath } from 'node:url'
+import paraglideConfig from './paraglide.config.js'
 
 export default defineConfig({
 	define: { __ENABLE_CARTA_SSR_HIGHLIGHTER__: false },
+	resolve: { alias: { $lib: fileURLToPath(new URL('./src/lib', import.meta.url)) } },
 	plugins: [
 		tailwindcss(),
 		sveltekit({
 			adapter: adapter(),
-			alias: { '@/*': './path/to/lib/*' },
 			experimental: { remoteFunctions: true },
 			compilerOptions: {
 				experimental: { async: true },
@@ -22,13 +24,7 @@ export default defineConfig({
 		}),
 		Icons({ compiler: 'svelte' }),
 		devtoolsJson(),
-		paraglideVitePlugin({
-			project: './project.inlang',
-			outdir: './src/lib/paraglide',
-			emitTsDeclarations: true,
-			strategy: ['cookie', 'preferredLanguage', 'baseLocale'],
-			routeStrategies: [{ match: '/api/auth/:path(.*)?', exclude: true }]
-		})
+		paraglideVitePlugin(paraglideConfig)
 	],
 	server: { allowedHosts: ['forum-node.ru'] },
 	build: { target: 'esnext' },

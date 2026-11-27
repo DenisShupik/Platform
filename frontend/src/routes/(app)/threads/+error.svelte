@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import { ErrorState } from '$lib/components/app'
 	import * as m from '$lib/paraglide/messages'
 </script>

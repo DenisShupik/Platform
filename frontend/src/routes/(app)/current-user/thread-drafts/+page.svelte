@@ -4,7 +4,7 @@
 	import IconClockFilled from '~icons/tabler/clock-filled'
 	import type { PageProps } from './$types'
 	import { resolve } from '$app/paths'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import * as m from '$lib/paraglide/messages'
 
 	let { data }: PageProps = $props()
@@ -33,12 +33,15 @@
 								threadId: thread.threadId
 							})}
 							class="leading-none font-semibold tracking-tight"
-							>{thread.title}
+						>
+							{thread.title}
 						</a>
 						<p class="flex items-center gap-x-1 text-sm text-muted-foreground">
 							<IconClockFilled class="inline size-3" aria-hidden="true" /><time
-								datetime={thread.createdAt.toISOString()}>{formatTimestamp(thread.createdAt)}</time
+								datetime={thread.createdAt.toISOString()}
 							>
+								{formatTimestamp(thread.createdAt)}
+							</time>
 						</p>
 					</td>
 				</tr>

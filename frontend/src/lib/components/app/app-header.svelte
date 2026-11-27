@@ -23,7 +23,7 @@
 		PUBLIC_KEYCLOAK_CLIENT_ID,
 		PUBLIC_KEYCLOAK_REALM,
 		PUBLIC_KEYCLOAK_URL
-	} from '$env/static/public'
+	} from '$app/env/public'
 	import { authClient } from '$lib/client'
 	import { getAuthLocaleAuthorizationParameters } from '$lib/auth-locale'
 	import type { Attachment } from 'svelte/attachments'
@@ -81,19 +81,30 @@
 			// Continue with local sign-out even when the Keycloak ID token is unavailable.
 		}
 
-		await authClient.signOut()
+		try {
+			const callbackURL = new URL(resolve('/'), window.location.origin).toString()
+			const { data, error } = await authClient.signOut({ callbackURL, disableRedirect: true })
+			if (error || !data?.success) throw new Error('Better Auth sign-out failed')
 
-		const keycloakLogoutUrl = new URL(
-			`${PUBLIC_KEYCLOAK_URL}/realms/${PUBLIC_KEYCLOAK_REALM}/protocol/openid-connect/logout`
-		)
-		keycloakLogoutUrl.searchParams.set('client_id', PUBLIC_KEYCLOAK_CLIENT_ID)
-		keycloakLogoutUrl.searchParams.set(
-			'post_logout_redirect_uri',
-			new URL(resolve('/'), window.location.origin).toString()
-		)
-		if (idToken) keycloakLogoutUrl.searchParams.set('id_token_hint', idToken)
+			const fallback = new URL(
+				`${PUBLIC_KEYCLOAK_URL.replace(/\/+$/, '')}/realms/${PUBLIC_KEYCLOAK_REALM}/protocol/openid-connect/logout`
+			)
+			fallback.searchParams.set('client_id', PUBLIC_KEYCLOAK_CLIENT_ID)
+			fallback.searchParams.set('post_logout_redirect_uri', callbackURL)
+			if (idToken) fallback.searchParams.set('id_token_hint', idToken)
 
-		window.location.assign(keycloakLogoutUrl)
+			const provider = data.url ? new URL(data.url) : undefined
+			const publicProvider =
+				provider?.origin === fallback.origin &&
+				provider.pathname === fallback.pathname &&
+				!provider.username &&
+				!provider.password
+			window.location.assign(publicProvider ? provider : fallback)
+		} catch {
+			const target = new URL(resolve('/(app)/auth/error'), window.location.origin)
+			target.searchParams.set('error', 'logout_failed')
+			window.location.assign(target)
+		}
 	}
 
 	async function signIn() {
@@ -148,8 +159,8 @@
 					<DropdownMenu.Content align="end">
 						<DropdownMenu.Group>
 							{#if $session.data}
-								<DropdownMenu.GroupHeading
-									><div class="flex flex-col gap-1">
+								<DropdownMenu.GroupHeading>
+									<div class="flex flex-col gap-1">
 										<p class="text-sm leading-none font-medium">
 											{$session.data.user.name}
 										</p>
@@ -211,12 +222,14 @@
 								<DropdownMenu.Item
 									onclick={async () => {
 										await signOut()
-									}}><LogOutIcon />{m.auth_logout()}</DropdownMenu.Item
+									}}
 								>
+									<LogOutIcon />{m.auth_logout()}
+								</DropdownMenu.Item>
 							{:else}
 								<DropdownMenu.Item onclick={signIn}>
-									<LogInIcon />{m.auth_login()}</DropdownMenu.Item
-								>
+									<LogInIcon />{m.auth_login()}
+								</DropdownMenu.Item>
 							{/if}
 						</DropdownMenu.Group>
 					</DropdownMenu.Content>

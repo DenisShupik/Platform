@@ -126,9 +126,9 @@
 		{:else}
 			<IconBellPlus class="size-4" />
 		{/if}
-		<ButtonTitle
-			>{isSubscribed ? m.subscription_unsubscribe() : m.subscription_subscribe()}</ButtonTitle
-		>
+		<ButtonTitle>
+			{isSubscribed ? m.subscription_unsubscribe() : m.subscription_subscribe()}
+		</ButtonTitle>
 	</Button>
 
 	<!-- Shared dialog for subscribing and unsubscribing. -->

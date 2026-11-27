@@ -5,7 +5,7 @@
 	import IconTextPlus from '~icons/tabler/text-plus'
 	import type { PageProps } from './$types'
 	import { zeroCount } from '$lib/utils/value-object'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import { resolve } from '$app/paths'
 	import * as m from '$lib/paraglide/messages'
 

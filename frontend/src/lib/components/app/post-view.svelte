@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Avatar from '$lib/components/ui/avatar'
-	import { PUBLIC_AVATAR_URL } from '$env/static/public'
+	import { PUBLIC_AVATAR_URL } from '$app/env/public'
 	import { formatDate, formatNumber, formatTimestamp } from '$lib/utils/format'
 	import IconUserFilled from '~icons/tabler/user-filled'
 	import PostMarkdown from './post-markdown.svelte'
@@ -53,9 +53,9 @@
 	</div>
 	<div>
 		<header class="flex h-9 w-full items-center gap-1 bg-muted/40 px-2 py-0 text-base">
-			<time datetime={post.createdAt.toISOString()} class="flex-1 text-muted-foreground"
-				>{formatTimestamp(post.createdAt)}</time
-			>
+			<time datetime={post.createdAt.toISOString()} class="flex-1 text-muted-foreground">
+				{formatTimestamp(post.createdAt)}
+			</time>
 			{@render children?.()}
 			<span class="text-muted-foreground">#{formatNumber(index)}</span>
 		</header>

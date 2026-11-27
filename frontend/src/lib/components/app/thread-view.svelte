@@ -2,7 +2,7 @@
 	import { formatTimestamp } from '$lib/utils/format'
 	import * as Avatar from '$lib/components/ui/avatar'
 	import { PostStat, LatestPostView } from '$lib/components/app'
-	import { PUBLIC_AVATAR_URL } from '$env/static/public'
+	import { PUBLIC_AVATAR_URL } from '$app/env/public'
 	import IconClockFilled from '~icons/tabler/clock-filled'
 	import type { Count, PostDto, ThreadDto, UserDto, UserId } from '$lib/utils/client'
 	import { resolve } from '$app/paths'
@@ -41,7 +41,8 @@
 		<a
 			href={resolve('/(app)/threads/[threadId=ThreadId]', { threadId: thread.threadId })}
 			class="leading-none font-semibold tracking-tight"
-			>{thread.title}
+		>
+			{thread.title}
 		</a>
 		{#if categoryCreator}
 			<p class="flex items-center gap-x-1 text-sm text-muted-foreground">

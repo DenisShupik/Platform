@@ -16,7 +16,7 @@ import {
 	vThreadTitle,
 	vUserId,
 	vUsernameSearchTerm
-} from '$lib/utils/client/valibot.gen'
+} from './client/valibot.gen.ts'
 import type {
 	CategoryId,
 	CategoryTitle,
@@ -35,7 +35,7 @@ import type {
 	ThreadTitle,
 	UserId,
 	UsernameSearchTerm
-} from '$lib/utils/client'
+} from './client/types.gen.ts'
 import { pipe, safeParse, transform } from 'valibot'
 
 export const rowVersionSchema = pipe(

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { withApiLocale } from '$lib/client/api-options'
-	import { browser } from '$app/environment'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { browser } from '$app/env'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import { authClient } from '$lib/client'
 	import * as Alert from '$lib/components/ui/alert'
 	import { Button } from '$lib/components/ui/button'
@@ -176,8 +176,8 @@
 							<Spinner class="size-6" />
 						{:else}
 							<IconTrash class="size-6" aria-hidden="true" />
-						{/if}</Button
-					>
+						{/if}
+					</Button>
 				</Card.Footer>
 			</Card.Root>
 			<Card.Root>

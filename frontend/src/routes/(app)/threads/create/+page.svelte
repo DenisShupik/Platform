@@ -3,9 +3,9 @@
 	import { resolve } from '$app/paths'
 	import * as m from '$lib/paraglide/messages'
 	import { getLocale } from '$lib/paraglide/runtime'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import { CreateFormCard, RemoteCombobox } from '$lib/components/app'
-	import * as Form from '$lib/components/ui/form'
+	import * as Form from '$lib/components/form'
 	import { Input } from '$lib/components/ui/input'
 	import { getCategoriesPaged } from '$lib/utils/client'
 	import { vCreateThreadRequestBody } from '$lib/utils/client/valibot.gen'
@@ -56,7 +56,7 @@
 			description={m.thread_create_description()}
 			{cancelHref}
 		>
-			<Form.Field {form} name="categoryId" class="flex flex-col">
+			<Form.Field {form} name="categoryId">
 				<RemoteCombobox
 					bind:value={$formData.categoryId}
 					label={m.category()}

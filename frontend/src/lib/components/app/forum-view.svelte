@@ -45,13 +45,16 @@
 	<div class="flex h-10 items-center bg-muted/40 px-4">
 		<a
 			href={resolve('/(app)/forums/[forumId=ForumId]', { forumId: forum.forumId })}
-			class="text-base font-semibold">{forum.title}</a
+			class="text-base font-semibold"
 		>
+			{forum.title}
+		</a>
 		<div class="ml-auto flex items-center">
 			{#if categoryCount !== undefined}
-				<span class="w-28 text-center text-sm font-light whitespace-nowrap"
-					>{formatNumber(categoryCount)} {formatCountUnit(categoryCount, 'category')}</span
-				>
+				<span class="w-28 text-center text-sm font-light whitespace-nowrap">
+					{formatNumber(categoryCount)}
+					{formatCountUnit(categoryCount, 'category')}
+				</span>
 				<Collapsible.Trigger
 					class={buttonVariants({
 						variant: 'ghost',

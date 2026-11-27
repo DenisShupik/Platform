@@ -2,7 +2,7 @@
 	import { AppContainer, ButtonTitle, ForumView, Paginator } from '$lib/components/app'
 	import type { PageProps } from './$types'
 	import { Button } from '$lib/components/ui/button'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import IconTextPlus from '~icons/tabler/text-plus'
 	import * as m from '$lib/paraglide/messages'
 	import { resolve } from '$app/paths'

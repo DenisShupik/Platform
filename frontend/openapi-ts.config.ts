@@ -68,7 +68,10 @@ const dictionaryObject: ValibotObjectResolver = (context) => {
 	})
 	context._childResults.push(valueResult)
 
-	let keyNode = context.$(context.plugin.imports.v).attr('string').call()
+	let keyNode: ReturnType<typeof context.pipes.toNode> = context
+		.$(context.plugin.imports.v)
+		.attr('string')
+		.call()
 	const keySchema = context.schema.propertyNames
 	if (keySchema && typeof keySchema !== 'boolean') {
 		const keyResult = context.walk(keySchema, {
@@ -82,6 +85,10 @@ const dictionaryObject: ValibotObjectResolver = (context) => {
 	const valueNode = context.pipes.toNode(context.applyModifiers(valueResult).pipes, context.plugin)
 
 	return context.$(context.plugin.imports.v).attr('record').call(keyNode, valueNode)
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 export default defineConfig({
@@ -98,11 +105,11 @@ export default defineConfig({
 		patch: {
 			operations: (_method, _path, operation) => {
 				for (const response of Object.values(operation.responses ?? {})) {
-					if (!('content' in response) || !response.content) continue
+					if (!isRecord(response) || !isRecord(response.content)) continue
 
 					const json = response.content['application/json']
 					const problem = response.content['application/problem+json']
-					if (!json?.schema || !problem?.schema) continue
+					if (!isRecord(json) || !isRecord(problem) || !json.schema || !problem.schema) continue
 
 					// The generator currently selects one media type per status code.
 					// Preserve the canonical OpenAPI response and expose both JSON error

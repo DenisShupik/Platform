@@ -18,8 +18,10 @@
 		<span class="sr-only">{m.theme_toggle()}</span>
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end">
-		<DropdownMenu.Item onclick={() => setMode('light')}>{m.theme_light()}</DropdownMenu.Item>
-		<DropdownMenu.Item onclick={() => setMode('dark')}>{m.theme_dark()}</DropdownMenu.Item>
-		<DropdownMenu.Item onclick={() => resetMode()}>{m.theme_system()}</DropdownMenu.Item>
+		<DropdownMenu.Group>
+			<DropdownMenu.Item onclick={() => setMode('light')}>{m.theme_light()}</DropdownMenu.Item>
+			<DropdownMenu.Item onclick={() => setMode('dark')}>{m.theme_dark()}</DropdownMenu.Item>
+			<DropdownMenu.Item onclick={() => resetMode()}>{m.theme_system()}</DropdownMenu.Item>
+		</DropdownMenu.Group>
 	</DropdownMenu.Content>
 </DropdownMenu.Root>

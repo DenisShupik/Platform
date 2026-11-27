@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
-	import type { Pathname } from '$app/types'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
+	import type { Path } from '$app/types'
 	import { authClient } from '$lib/client'
 	import { appNavigation } from '$lib/client/routes'
 	import { cn } from '$lib/utils.js'
@@ -16,7 +16,7 @@
 		administrationAllowedActions
 	}: { administrationAllowedActions: AdministrationAllowedActionsDto } = $props()
 
-	function isActive(href: Pathname) {
+	function isActive(href: Path) {
 		return page.url.pathname === resolve(href)
 	}
 
@@ -48,7 +48,8 @@
 							isActive(navItem.href) ? 'text-foreground' : 'text-foreground/60'
 						)}
 						aria-current={isActive(navItem.href) ? 'page' : undefined}
-						>{navItem.title}
+					>
+						{navItem.title}
 					</a>
 				{/if}
 			{/each}

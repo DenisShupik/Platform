@@ -6,7 +6,7 @@
 	import type { Attachment } from 'svelte/attachments'
 	import { buttonVariants } from '$lib/components/ui/button'
 	import * as Command from '$lib/components/ui/command'
-	import * as Form from '$lib/components/ui/form'
+	import * as Form from '$lib/components/form'
 	import * as Field from '$lib/components/ui/field'
 	import * as Popover from '$lib/components/ui/popover'
 	import { Spinner } from '$lib/components/ui/spinner'

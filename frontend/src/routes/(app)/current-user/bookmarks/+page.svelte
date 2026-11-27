@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation'
+	import { refreshAll } from '$app/navigation'
 	import { resolve } from '$app/paths'
 	import { Paginator, PostBookmarkButton, PostMarkdown } from '$lib/components/app'
 	import { Button } from '$lib/components/ui/button'
@@ -9,13 +9,13 @@
 	import BookmarkIcon from '@lucide/svelte/icons/bookmark'
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
 	import type { PageProps } from './$types'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import * as m from '$lib/paraglide/messages'
 
 	let { data }: PageProps = $props()
 
 	async function handleBookmarkChange(isBookmarked: boolean) {
-		if (!isBookmarked) await invalidateAll()
+		if (!isBookmarked) await refreshAll()
 	}
 </script>
 

@@ -21,7 +21,7 @@
 
 ### Фронтенд
 
-- `frontend/` — приложение на SvelteKit 2 и Svelte 5
+- `frontend/` — приложение на SvelteKit 3 и Svelte 5
 - Авторизация на фронтенде реализована через `better-auth` и Keycloak OAuth
 - Фронтенд работает против агрегированного API `ApiGateway`
 - Клиентский SDK генерируется из `http://localhost:8000/api/openapi.json`
@@ -77,7 +77,7 @@ infrastructure/                Nginx, Keycloak, PostgreSQL и сопутству
 
 ### Фронтенд
 
-- SvelteKit 2
+- SvelteKit 3
 - Svelte 5
 - TypeScript
 - Tailwind CSS 4
@@ -89,8 +89,8 @@ infrastructure/                Nginx, Keycloak, PostgreSQL и сопутству
 
 - .NET SDK 10
 - Docker Desktop
-- Node.js
-- pnpm
+- Node.js 22.17 или новее. Docker-образ собирается на Node.js 26 LTS
+- pnpm 12.23.0 (версия указана в `frontend/package.json`)
 
 ## Локальный запуск
 
@@ -132,6 +132,8 @@ dotnet run --project backend/DevEnv/DevEnv.csproj --launch-profile WithSeeding
 ```dotenv
 PUBLIC_SSR_API_URL=http://localhost:8000
 PUBLIC_CSR_API_URL=http://localhost:8000
+PUBLIC_KEYCLOAK_URL=http://localhost:8080
+PUBLIC_KEYCLOAK_REALM=app-dev
 PUBLIC_KEYCLOAK_CLIENT_ID=app-user
 PUBLIC_AVATAR_URL=http://localhost:9000/avatars
 PUBLIC_APP_NAME=PLATFORM
@@ -215,8 +217,24 @@ pnpm openapi-ts
 
 ```powershell
 cd frontend
+pnpm check
 pnpm build
 ```
+
+`pnpm check` сначала генерирует сообщения и типы Paraglide.
+
+Для контейнерного запуска выполните команды из корня репозитория.
+
+```powershell
+docker build -t platform-frontend ./frontend
+docker run --rm -p 3000:3000 --env-file .env.production platform-frontend
+```
+
+Передайте `AUTH_KEYCLOAK_ISSUER`, `BETTER_AUTH_URL` и `BETTER_AUTH_SECRET` в окружение контейнера при запуске. При работе за HTTPS-прокси укажите внешний адрес сайта в `BETTER_AUTH_URL` и `ORIGIN`.
+
+Better Auth получает IP клиента через `getClientAddress()` SvelteKit. Если контейнер доступен только через доверенный прокси, задайте адаптеру `ADDRESS_HEADER` с именем заголовка, который прокси формирует из адреса клиента, заменяя входящее значение. Для цепочки `X-Forwarded-For` укажите `ADDRESS_HEADER=x-forwarded-for` и `XFF_DEPTH`, равный числу доверенных прокси.
+
+В образе `PUBLIC_SSR_API_URL` по умолчанию равен `http://api-gateway:8000`. При другом адресе Gateway переопределите эту переменную. Браузерные настройки `PUBLIC_CSR_API_URL`, `PUBLIC_APP_NAME`, `PUBLIC_AVATAR_URL` и `PUBLIC_KEYCLOAK_*` задаются при сборке образа в `frontend/Dockerfile`.
 
 ## Важные детали реализации
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation'
+	import { refreshAll } from '$app/navigation'
 	import ShieldUserIcon from '@lucide/svelte/icons/shield-user'
 	import UserRoundPlusIcon from '@lucide/svelte/icons/user-round-plus'
 	import UserRoundXIcon from '@lucide/svelte/icons/user-round-x'
@@ -81,7 +81,7 @@
 			}
 
 			selectedUserId = undefined
-			await invalidateAll()
+			await refreshAll()
 		} catch (error) {
 			console.error('Failed to appoint platform administrator:', error)
 			mutationError = m.platform_administrator_appoint_error()
@@ -112,7 +112,7 @@
 				return
 			}
 
-			await invalidateAll()
+			await refreshAll()
 		} catch (error) {
 			console.error('Failed to revoke platform administrator:', error)
 			mutationError = m.platform_administrator_revoke_error()

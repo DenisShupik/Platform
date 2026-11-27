@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths'
-	import { PUBLIC_AVATAR_URL } from '$env/static/public'
+	import { PUBLIC_AVATAR_URL } from '$app/env/public'
 	import * as Avatar from '$lib/components/ui/avatar'
 	import type { ThreadId, UserId } from '$lib/utils/client'
 	import { formatRelativeTimestamp, formatTimestamp } from '$lib/utils/format'
@@ -69,14 +69,16 @@
 			<a
 				class="text-foreground hover:text-primary hover:underline"
 				onclick={onNavigate}
-				href={resolve('/(app)/threads/[threadId=ThreadId]', { threadId })}>{notificationMessage}</a
+				href={resolve('/(app)/threads/[threadId=ThreadId]', { threadId })}
 			>
+				{notificationMessage}
+			</a>
 		</p>
 		<p class="flex items-center gap-x-1 text-xs text-muted-foreground">
 			<ClockIcon class="size-3.5" aria-hidden="true" />
-			<time datetime={occurredAt.toISOString()} title={formatTimestamp(occurredAt)}
-				>{relativeTimestamp ?? formatTimestamp(occurredAt)}</time
-			>
+			<time datetime={occurredAt.toISOString()} title={formatTimestamp(occurredAt)}>
+				{relativeTimestamp ?? formatTimestamp(occurredAt)}
+			</time>
 		</p>
 	</div>
 </div>

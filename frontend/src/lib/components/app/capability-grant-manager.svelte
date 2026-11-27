@@ -14,7 +14,6 @@
 	import * as Card from '$lib/components/ui/card'
 	import * as Empty from '$lib/components/ui/empty'
 	import * as Field from '$lib/components/ui/field'
-	import { Input } from '$lib/components/ui/input'
 	import * as Item from '$lib/components/ui/item'
 	import * as Select from '$lib/components/ui/select'
 	import { Spinner } from '$lib/components/ui/spinner'
@@ -40,6 +39,7 @@
 	import { getSuccessfulResultMap } from '$lib/utils/result'
 	import { parseUsernameSearchTerm } from '$lib/utils/value-object'
 	import AuthorizationScopeSelector from './authorization-scope-selector.svelte'
+	import ValidUntilField from './valid-until-field.svelte'
 	import ConfirmationDialog from './confirmation-dialog.svelte'
 	import RemoteCombobox from './remote-combobox.svelte'
 
@@ -386,17 +386,11 @@
 						</Select.Content>
 					</Select.Root>
 				</Field.Field>
-				<Field.Field data-invalid={validityError !== undefined}>
-					<Field.Label for="capability-valid-until">{m.authorization_valid_until()}</Field.Label>
-					<Input
-						id="capability-valid-until"
-						type="datetime-local"
-						bind:value={validUntil}
-						aria-invalid={validityError !== undefined}
-					/>
-					<Field.Description>{m.authorization_valid_until_description()}</Field.Description>
-					{#if validityError}<Field.Error>{validityError}</Field.Error>{/if}
-				</Field.Field>
+				<ValidUntilField
+					id="capability-valid-until"
+					bind:value={validUntil}
+					error={validityError}
+				/>
 				<Field.Field>
 					<Button type="submit" disabled={!selectedScope || !selectedUserId || mutationInProgress}>
 						{#if granting}

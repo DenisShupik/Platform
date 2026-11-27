@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte'
 	import { Button } from '$lib/components/ui/button'
 	import * as Card from '$lib/components/ui/card'
-	import * as Form from '$lib/components/ui/form'
+	import * as Field from '$lib/components/ui/field'
 	import * as m from '$lib/paraglide/messages'
 
 	let {
@@ -23,9 +23,11 @@
 		<Card.Title>{title}</Card.Title>
 		<Card.Description>{description}</Card.Description>
 	</Card.Header>
-	<Card.Content>{@render children()}</Card.Content>
+	<Card.Content>
+		<Field.Group>{@render children()}</Field.Group>
+	</Card.Content>
 	<Card.Footer class="flex justify-between">
 		<Button href={cancelHref} variant="outline">{m.common_cancel()}</Button>
-		<Form.Button>{m.common_create()}</Form.Button>
+		<Button type="submit">{m.common_create()}</Button>
 	</Card.Footer>
 </Card.Root>

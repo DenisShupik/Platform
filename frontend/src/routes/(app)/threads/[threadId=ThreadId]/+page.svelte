@@ -30,12 +30,13 @@
 	import { superForm } from 'sveltekit-superforms'
 	import { createPostSchema } from './utils'
 	import { valibotClient } from 'sveltekit-superforms/adapters'
-	import * as Form from '$lib/components/ui/form'
+	import * as Field from '$lib/components/ui/field'
+	import * as Form from '$lib/components/form'
 	import { PostContentSchema } from '$lib/utils/client/schemas.gen'
 	import { untrack } from 'svelte'
 	import { fromAction } from 'svelte/attachments'
 	import CategoryBreadcrumb from '$lib/components/app/category-breadcrumb.svelte'
-	import { PUBLIC_APP_NAME } from '$env/static/public'
+	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import * as m from '$lib/paraglide/messages'
 	import { getLocale } from '$lib/paraglide/runtime'
 	import { formatNumber } from '$lib/utils/format'
@@ -259,51 +260,53 @@
 {/if}
 
 {#if threadState != ThreadState.PENDING_APPROVAL && $session.data}
-	<form class="mt-4 flex flex-col gap-3" method="POST" {@attach enhanceAttachment}>
+	<form class="mt-4" method="POST" {@attach enhanceAttachment}>
 		{#if $formData.postId}
 			<input type="hidden" name="postId" value={$formData.postId} />
 			<input type="hidden" name="rowVersion" value={$formData.rowVersion} />
 		{/if}
 
-		<Form.Field {form} name="content">
-			<Form.Control>
-				{#snippet children({ props })}
-					<PostMarkdownEditor
-						textarea={{
-							...props,
-							id: 'post-editor',
-							maxLength: PostContentSchema.maxLength,
-							required: true,
-							spellcheck: true
-						}}
-						bind:value={$formData.content}
-					>
-						{#snippet footer()}
-							<div class="min-w-0 flex-1">
-								<Form.Description class="tabular-nums"
-									>{m.post_characters_remaining({
-										count: formatNumber(charactersLeft)
-									})}</Form.Description
-								>
-								<Form.FieldErrors />
-							</div>
-							<div class="flex shrink-0 justify-end gap-2">
-								{#if !$formData.postId}
-									<Form.Button>
-										<MessageSquareReplyIcon data-icon="inline-start" />
-										{m.post_reply()}
-									</Form.Button>
-								{:else}
-									<Button type="button" variant="outline" onclick={clearEdit}
-										>{m.post_cancel_edit()}</Button
-									>
-									<Form.Button>{m.post_update()}</Form.Button>
-								{/if}
-							</div>
-						{/snippet}
-					</PostMarkdownEditor>
-				{/snippet}
-			</Form.Control>
-		</Form.Field>
+		<Field.Group>
+			<Form.Field {form} name="content">
+				<Form.Control id="post-editor">
+					{#snippet children({ props })}
+						<Form.Label class="sr-only">
+							{$formData.postId ? m.post_update() : m.post_reply()}
+						</Form.Label>
+						<PostMarkdownEditor
+							textarea={{
+								...props,
+								maxLength: PostContentSchema.maxLength,
+								required: true,
+								spellcheck: true
+							}}
+							bind:value={$formData.content}
+						>
+							{#snippet footer()}
+								<div class="min-w-0 flex-1">
+									<Form.Description class="tabular-nums">
+										{m.post_characters_remaining({ count: formatNumber(charactersLeft) })}
+									</Form.Description>
+									<Form.FieldErrors />
+								</div>
+								<div class="flex shrink-0 justify-end gap-2">
+									{#if !$formData.postId}
+										<Button type="submit">
+											<MessageSquareReplyIcon data-icon="inline-start" />
+											{m.post_reply()}
+										</Button>
+									{:else}
+										<Button type="button" variant="outline" onclick={clearEdit}>
+											{m.post_cancel_edit()}
+										</Button>
+										<Button type="submit">{m.post_update()}</Button>
+									{/if}
+								</div>
+							{/snippet}
+						</PostMarkdownEditor>
+					{/snippet}
+				</Form.Control>
+			</Form.Field>
+		</Field.Group>
 	</form>
 {/if}

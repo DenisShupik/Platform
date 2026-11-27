@@ -14,6 +14,8 @@
 	<a
 		href={resolve('/(app)/categories/[categoryId=CategoryId]', {
 			categoryId: category.categoryId
-		})}>{category.title}</a
+		})}
 	>
+		{category.title}
+	</a>
 </Breadcrumb.Item>
