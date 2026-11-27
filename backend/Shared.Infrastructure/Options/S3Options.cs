@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace FileService.Infrastructure.Options;
+namespace Shared.Infrastructure.Options;
 
 public sealed class S3Options
 {

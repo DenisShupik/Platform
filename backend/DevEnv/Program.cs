@@ -1,7 +1,6 @@
 using Aspire.Hosting.ApplicationModel;
 using DevEnv.Extensions;
 using DevEnv.Resources;
-using FileService.Infrastructure.Options;
 using Microsoft.Extensions.Configuration;
 using Shared.Infrastructure.Options;
 using Shared.Presentation.Extensions;
@@ -31,7 +30,7 @@ var infrastructureDirectory = Path.GetFullPath(infrastructurePath!, builder.AppH
 
 var dbServer = builder
         .AddPostgres("db-server", username, password, port: 5432)
-        .WithImageTag("19beta3")
+        .WithImageTag("19rc1")
         .WithEnvironment("POSTGRES_DB", "postgres")
         .WithContainerFiles("/docker-entrypoint-initdb.d", [
             new ContainerFile
@@ -46,12 +45,12 @@ var db = dbServer.AddDatabase("db", "platform_db");
 
 var cache = builder
         .AddValkey("cache", 6379, password)
-        .WithImageTag("9.1.1")
+        .WithImageTag("9.1.3")
     ;
 
 var broker = builder
         .AddRabbitMQ("broker", username, password, 5672)
-        .WithImageTag("4.3.5")
+        .WithImageTag("4.4.0")
         .WithManagementPlugin(15672)
     ;
 
@@ -59,7 +58,7 @@ var broker = builder
 #pragma warning disable ASPIRECERTIFICATES001
 var identity = builder
         .AddKeycloak("identity", 8080, username, password)
-        .WithImageTag("26.7.2")
+        .WithImageTag("26.8.2")
         .WithoutHttpsCertificate()
         .WithEnvironment("KK_TO_RMQ_URL", "broker")
         .WithEnvironment("KK_TO_RMQ_VHOST", "/")
@@ -96,7 +95,7 @@ var storage = builder.AddRustFs("storage", username, password);
 
 if (!builder.Configuration.GetValue<bool>("DisableServices"))
 {
-    var coreService = builder.AddProject<Projects.CoreService>("core-service", static project =>
+    var coreService = builder.AddDotnetProject("core-service", "../CoreService/CoreService.csproj", static project =>
             {
                 project.ExcludeLaunchProfile = true;
                 project.ExcludeKestrelEndpoints = false;
@@ -115,7 +114,7 @@ if (!builder.Configuration.GetValue<bool>("DisableServices"))
             .WaitFor(broker)
         ;
 
-    var userService = builder.AddProject<Projects.UserService>("user-service", static project =>
+    var userService = builder.AddDotnetProject("user-service", "../UserService/UserService.csproj", static project =>
             {
                 project.ExcludeLaunchProfile = true;
                 project.ExcludeKestrelEndpoints = false;
@@ -138,7 +137,7 @@ if (!builder.Configuration.GetValue<bool>("DisableServices"))
         .WithReference(userService)
         .WaitFor(userService);
 
-    var fileService = builder.AddProject<Projects.FileService>("file-service", static project =>
+    var fileService = builder.AddDotnetProject("file-service", "../FileService/FileService.csproj", static project =>
             {
                 project.ExcludeLaunchProfile = true;
                 project.ExcludeKestrelEndpoints = false;
@@ -154,7 +153,10 @@ if (!builder.Configuration.GetValue<bool>("DisableServices"))
             .WaitFor(storage)
         ;
 
-    var notificationService = builder.AddProject<Projects.NotificationService>("notification-service", static project =>
+    var notificationService = builder.AddDotnetProject(
+            "notification-service",
+            "../NotificationService/NotificationService.csproj",
+            static project =>
             {
                 project.ExcludeLaunchProfile = true;
                 project.ExcludeKestrelEndpoints = false;
@@ -178,7 +180,7 @@ if (!builder.Configuration.GetValue<bool>("DisableServices"))
             .WaitFor(coreService)
         ;
 
-    var apiGateway = builder.AddProject<Projects.ApiGateway>("api-gateway", static project =>
+    var apiGateway = builder.AddDotnetProject("api-gateway", "../ApiGateway/ApiGateway.csproj", static project =>
             {
                 project.ExcludeLaunchProfile = true;
                 project.ExcludeKestrelEndpoints = false;
@@ -209,7 +211,7 @@ if (!builder.Configuration.GetValue<bool>("DisableServices"))
 
     if (builder.Configuration.GetValue<bool>("Seeding"))
     {
-        var seeder = builder.AddProject<Projects.DevEnv_Seeder>("seeder")
+        var seeder = builder.AddDotnetProject("seeder", "../DevEnv.Seeder/DevEnv.Seeder.csproj")
                 .AddKeycloakOptions(keycloakOptions)
                 .AddInternalApiOptions(internalApiOptions)
                 .AddServiceAccountOptions(provisioningServiceAccount)

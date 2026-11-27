@@ -270,7 +270,8 @@ public sealed class OpenApiAggregatorService : IOpenApiAggregatorService
             stream,
             "json",
             new OverlayReaderSettings(),
-            CancellationToken.None);
+            baseUri: null,
+            cancellationToken: CancellationToken.None);
 
         var diagnostic = result.Diagnostic
                          ?? throw new OpenApiException("Russian OpenAPI overlay has no parse diagnostics");

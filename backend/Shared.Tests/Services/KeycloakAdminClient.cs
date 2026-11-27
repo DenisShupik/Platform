@@ -22,7 +22,15 @@ public sealed class KeycloakAdminClient
     public async Task<UserId> CreateUserAsync(CreateUserRequestBody requestBody, CancellationToken cancellationToken)
     {
         using var response = await _httpClient.PostAsJsonAsync("users", requestBody, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            throw new HttpRequestException(
+                $"HTTP {(int)response.StatusCode} ({response.ReasonPhrase}): {errorBody}",
+                null,
+                response.StatusCode);
+        }
         var location = response.Headers.Location;
         var value = location?.Segments[^1];
         return UserId.From(Guid.Parse(value!));

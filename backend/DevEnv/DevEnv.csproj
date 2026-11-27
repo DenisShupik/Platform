@@ -1,13 +1,14 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.5.1">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <ImplicitUsings>enable</ImplicitUsings>
-        <AspireUseCliBundle>true</AspireUseCliBundle>
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Aspire.Hosting.AppHost" />
         <PackageReference Include="Aspire.Hosting.Docker" />
+        <PackageReference Include="Aspire.Hosting.Dotnet" />
         <PackageReference Include="Aspire.Hosting.Keycloak" />
         <PackageReference Include="Aspire.Hosting.PostgreSQL" />
         <PackageReference Include="Aspire.Hosting.RabbitMQ" />
@@ -15,14 +16,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\FileService\FileService.csproj" IsAspireProjectResource="false" />
-        <ProjectReference Include="..\Shared.Presentation\Shared.Presentation.csproj" IsAspireProjectResource="false" />
-        <ProjectReference Include="..\CoreService\CoreService.csproj" />
-        <ProjectReference Include="..\UserService\UserService.csproj" />
-        <ProjectReference Include="..\FileService\FileService.csproj" />
-        <ProjectReference Include="..\ApiGateway\ApiGateway.csproj" />
-        <ProjectReference Include="..\DevEnv.Seeder\DevEnv.Seeder.csproj" />
-        <ProjectReference Include="..\NotificationService\NotificationService.csproj" />
+        <ProjectReference Include="..\Shared.Presentation\Shared.Presentation.csproj" />
     </ItemGroup>
 
 </Project>

@@ -68,7 +68,7 @@ public sealed class SortSchemaTransformer : IOpenApiSchemaTransformer
 
         schema.Type = JsonSchemaType.String;
         schema.Format = null;
-        schema.Example = null;
+        schema.Examples = null;
         schema.Properties = null;
         schema.Required = null;
         schema.AllOf = null;

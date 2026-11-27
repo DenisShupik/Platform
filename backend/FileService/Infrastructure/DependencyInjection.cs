@@ -1,11 +1,11 @@
 using Amazon.Runtime;
 using Amazon.S3;
-using FileService.Infrastructure.Options;
 using FileService.Infrastructure.Services;
 using FluentValidation;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Trace;
 using Shared.Infrastructure.Extensions;
+using Shared.Infrastructure.Options;
 
 namespace FileService.Infrastructure;
 
