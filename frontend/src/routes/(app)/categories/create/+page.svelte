@@ -13,14 +13,14 @@
 	import { untrack } from 'svelte'
 	import { fromAction } from 'svelte/attachments'
 	import { superForm } from 'sveltekit-superforms'
-	import { valibot } from 'sveltekit-superforms/adapters'
+	import { valibotClient } from 'sveltekit-superforms/adapters/valibot'
 	import { transformToOptions } from './utils'
 
 	let { data } = $props()
 
 	const form = superForm(
 		untrack(() => data.form),
-		{ validators: valibot(vCreateCategoryRequestBody, { config: { lang: getLocale() } }) }
+		{ validators: valibotClient(vCreateCategoryRequestBody, { config: { lang: getLocale() } }) }
 	)
 
 	const { form: formData, enhance } = form

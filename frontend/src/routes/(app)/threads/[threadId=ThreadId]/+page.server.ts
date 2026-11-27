@@ -20,7 +20,7 @@ import {
 } from '$lib/utils/client'
 import { getPageFromUrl } from '$lib/utils/getPageFromUrl'
 import { fail, setError, superValidate } from 'sveltekit-superforms'
-import { valibot } from 'sveltekit-superforms/adapters'
+import { valibot } from 'sveltekit-superforms/adapters/valibot'
 import type { Actions, PageServerLoad } from './$types'
 import { createPostSchema } from './utils'
 import { error, redirect } from '@sveltejs/kit'

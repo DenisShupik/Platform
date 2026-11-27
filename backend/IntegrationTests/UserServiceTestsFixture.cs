@@ -1,5 +1,6 @@
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Shared.Domain.ValueObjects;
 using Shared.Infrastructure.Options;
@@ -57,34 +58,28 @@ public sealed class UserServiceTestsFixture<T> :
         using var bootstrapClient = CreateClient();
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    protected override void ConfigureWebApplicationBuilder(IHostApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(_connectionStrings);
 
-        builder.UseEnvironment("Development");
-        builder.UseSetting("KeycloakOptions:MetadataAddress", InfrastructureFixture.KeycloakOptions.MetadataAddress);
-        builder.UseSetting("KeycloakOptions:Issuer", InfrastructureFixture.KeycloakOptions.Issuer);
-        builder.UseSetting("KeycloakOptions:Audience", InfrastructureFixture.KeycloakOptions.Audience);
-        builder.UseSetting("KeycloakOptions:InternalAudience",
-            InfrastructureFixture.KeycloakOptions.InternalAudience);
-        builder.UseSetting("KeycloakOptions:Realm", InfrastructureFixture.KeycloakOptions.Realm);
-        builder.UseSetting("InternalApiOptions:CoreServiceClientId",
-            InfrastructureFixture.InternalApiOptions.CoreServiceClientId);
-        builder.UseSetting("InternalApiOptions:NotificationServiceClientId",
-            InfrastructureFixture.InternalApiOptions.NotificationServiceClientId);
-        builder.UseSetting("InternalApiOptions:ProvisioningServiceClientId",
-            InfrastructureFixture.InternalApiOptions.ProvisioningServiceClientId);
-        builder.UseSetting("KeycloakAdminOptions:ClientId",
-            InfrastructureFixture.KeycloakAdminOptions.ClientId);
-        builder.UseSetting("KeycloakAdminOptions:ClientSecret",
-            InfrastructureFixture.KeycloakAdminOptions.ClientSecret);
-        builder.UseSetting("RabbitMqOptions:Host", InfrastructureFixture.RabbitMqOptions.Host);
-        builder.UseSetting("RabbitMqOptions:Username", InfrastructureFixture.RabbitMqOptions.Username);
-        builder.UseSetting("RabbitMqOptions:Password", InfrastructureFixture.RabbitMqOptions.Password);
-        builder.UseSetting("UserServiceOptions:ReadonlyConnectionString",
-            _connectionStrings.ReadDbContext.ConnectionString);
-        builder.UseSetting("UserServiceOptions:WritableConnectionString",
-            _connectionStrings.WriteDbContext.ConnectionString);
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["KeycloakOptions:MetadataAddress"] = InfrastructureFixture.KeycloakOptions.MetadataAddress,
+            ["KeycloakOptions:Issuer"] = InfrastructureFixture.KeycloakOptions.Issuer,
+            ["KeycloakOptions:Audience"] = InfrastructureFixture.KeycloakOptions.Audience,
+            ["KeycloakOptions:InternalAudience"] = InfrastructureFixture.KeycloakOptions.InternalAudience,
+            ["KeycloakOptions:Realm"] = InfrastructureFixture.KeycloakOptions.Realm,
+            ["InternalApiOptions:CoreServiceClientId"] = InfrastructureFixture.InternalApiOptions.CoreServiceClientId,
+            ["InternalApiOptions:NotificationServiceClientId"] = InfrastructureFixture.InternalApiOptions.NotificationServiceClientId,
+            ["InternalApiOptions:ProvisioningServiceClientId"] = InfrastructureFixture.InternalApiOptions.ProvisioningServiceClientId,
+            ["KeycloakAdminOptions:ClientId"] = InfrastructureFixture.KeycloakAdminOptions.ClientId,
+            ["KeycloakAdminOptions:ClientSecret"] = InfrastructureFixture.KeycloakAdminOptions.ClientSecret,
+            ["RabbitMqOptions:Host"] = InfrastructureFixture.RabbitMqOptions.Host,
+            ["RabbitMqOptions:Username"] = InfrastructureFixture.RabbitMqOptions.Username,
+            ["RabbitMqOptions:Password"] = InfrastructureFixture.RabbitMqOptions.Password,
+            ["UserServiceOptions:ReadonlyConnectionString"] = _connectionStrings.ReadDbContext.ConnectionString,
+            ["UserServiceOptions:WritableConnectionString"] = _connectionStrings.WriteDbContext.ConnectionString,
+        });
     }
 
     public HttpClient GetAuthenticatedClient(string locale)

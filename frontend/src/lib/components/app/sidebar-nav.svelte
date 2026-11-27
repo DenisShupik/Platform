@@ -1,22 +1,18 @@
 <script lang="ts">
 	import { page } from '$app/state'
-	import type { Path } from '$app/types'
 	import * as Sidebar from '$lib/components/ui/sidebar'
+	import type { NavigationItem } from '$lib/client/routes'
 	import { cn } from '$lib/utils.js'
 	import * as m from '$lib/paraglide/messages'
 	import { resolve } from '$app/paths'
 
-	type SidebarItem = { href: Path; title: string }
+	type SidebarItem = Pick<NavigationItem, 'routeId' | 'title'>
 
 	let {
 		items,
 		label = m.settings(),
 		class: className
 	}: { items: SidebarItem[]; label?: string; class?: string | null } = $props()
-
-	function isActive(href: Path) {
-		return page.url.pathname === resolve(href)
-	}
 </script>
 
 <aside class="hidden shrink-0 lg:block lg:w-56">
@@ -28,14 +24,14 @@
 			<Sidebar.Group>
 				<Sidebar.GroupContent>
 					<Sidebar.Menu>
-						{#each items as item (item.href)}
-							{@const active = isActive(item.href)}
+						{#each items as item (item.routeId)}
+							{@const active = page.route.id === item.routeId}
 							<Sidebar.MenuItem>
 								<Sidebar.MenuButton isActive={active}>
 									{#snippet child({ props })}
 										<a
 											{...props}
-											href={resolve(item.href)}
+											href={resolve(item.routeId)}
 											aria-current={active ? 'page' : undefined}
 										>
 											<span>{item.title}</span>
@@ -55,10 +51,10 @@
 	class={cn('no-scrollbar flex gap-1 overflow-x-auto border-b pb-3 lg:hidden', className)}
 	aria-label={label}
 >
-	{#each items as item (item.href)}
-		{@const active = isActive(item.href)}
+	{#each items as item (item.routeId)}
+		{@const active = page.route.id === item.routeId}
 		<a
-			href={resolve(item.href)}
+			href={resolve(item.routeId)}
 			class={cn(
 				'rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors',
 				active

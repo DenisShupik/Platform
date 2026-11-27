@@ -29,7 +29,7 @@
 	import { authClient } from '$lib/client'
 	import { superForm } from 'sveltekit-superforms'
 	import { createPostSchema } from './utils'
-	import { valibotClient } from 'sveltekit-superforms/adapters'
+	import { valibotClient } from 'sveltekit-superforms/adapters/valibot'
 	import * as Field from '$lib/components/ui/field'
 	import * as Form from '$lib/components/form'
 	import { PostContentSchema } from '$lib/utils/client/schemas.gen'

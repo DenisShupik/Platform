@@ -77,7 +77,7 @@ app.MapServiceHealthChecks();
 app.MapApi();
 
 app.MapGrpcService<GrpcUserService>()
-    .RequireAuthorization(AuthenticationPolicies.CoreServiceInternalApi);
+    .RequireAuthorization(AuthenticationPolicies.InternalApi);
 if (app.Environment.IsDevelopment())
 {
     app.MapCodeFirstGrpcReflectionService()

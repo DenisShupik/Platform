@@ -133,7 +133,7 @@
 		<MainNav {administrationAllowedActions} />
 		<MobileNav {administrationAllowedActions} />
 		<div class="ml-auto flex min-w-0 flex-1 items-center justify-end gap-x-2 md:gap-x-4">
-			{#if page.url.pathname !== resolve('/(app)/search')}
+			{#if page.route.id !== '/(app)/search'}
 				<ForumSearch />
 			{/if}
 			<nav class="flex items-center gap-x-2" aria-label={m.nav_account()}>

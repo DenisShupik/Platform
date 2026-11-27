@@ -3,8 +3,11 @@ using CoreService.Application.UseCases;
 using IntegrationTests.TestDoubles;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Shared.Domain.ValueObjects;
 using Shared.Infrastructure.Options;
@@ -91,43 +94,37 @@ public sealed class CoreServiceTestsFixture<T> : WebApplicationFactory<CoreServi
             CancellationToken.None);
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    protected override void ConfigureWebApplicationBuilder(IHostApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(_connectionStrings);
 
-        builder.UseEnvironment("Development");
-        builder.UseSetting("KeycloakOptions:MetadataAddress", InfrastructureFixture.KeycloakOptions.MetadataAddress);
-        builder.UseSetting("KeycloakOptions:Issuer", InfrastructureFixture.KeycloakOptions.Issuer);
-        builder.UseSetting("KeycloakOptions:Audience", InfrastructureFixture.KeycloakOptions.Audience);
-        builder.UseSetting("KeycloakOptions:InternalAudience",
-            InfrastructureFixture.KeycloakOptions.InternalAudience);
-        builder.UseSetting("KeycloakOptions:Realm", InfrastructureFixture.KeycloakOptions.Realm);
-        SetInternalAuthenticationOptions(builder);
-        builder.UseSetting("ServiceAccountOptions:ClientId",
-            InfrastructureFixture.InternalApiOptions.CoreServiceClientId);
-        builder.UseSetting("ServiceAccountOptions:ClientSecret", "core-service-development-secret");
-        builder.UseSetting("RabbitMqOptions:Host", InfrastructureFixture.RabbitMqOptions.Host);
-        builder.UseSetting("RabbitMqOptions:Username", InfrastructureFixture.RabbitMqOptions.Username);
-        builder.UseSetting("RabbitMqOptions:Password", InfrastructureFixture.RabbitMqOptions.Password);
-        builder.UseSetting("CoreServiceOptions:ReadonlyConnectionString",
-            _connectionStrings.ReadDbContext.ConnectionString);
-        builder.UseSetting("CoreServiceOptions:WritableConnectionString",
-            _connectionStrings.WriteDbContext.ConnectionString);
-        builder.ConfigureServices(services =>
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["KeycloakOptions:MetadataAddress"] = InfrastructureFixture.KeycloakOptions.MetadataAddress,
+            ["KeycloakOptions:Issuer"] = InfrastructureFixture.KeycloakOptions.Issuer,
+            ["KeycloakOptions:Audience"] = InfrastructureFixture.KeycloakOptions.Audience,
+            ["KeycloakOptions:InternalAudience"] = InfrastructureFixture.KeycloakOptions.InternalAudience,
+            ["KeycloakOptions:Realm"] = InfrastructureFixture.KeycloakOptions.Realm,
+            ["ServiceAccountOptions:ClientId"] = InfrastructureFixture.InternalApiOptions.CoreServiceClientId,
+            ["ServiceAccountOptions:ClientSecret"] = "core-service-development-secret",
+            ["RabbitMqOptions:Host"] = InfrastructureFixture.RabbitMqOptions.Host,
+            ["RabbitMqOptions:Username"] = InfrastructureFixture.RabbitMqOptions.Username,
+            ["RabbitMqOptions:Password"] = InfrastructureFixture.RabbitMqOptions.Password,
+            ["CoreServiceOptions:ReadonlyConnectionString"] = _connectionStrings.ReadDbContext.ConnectionString,
+            ["CoreServiceOptions:WritableConnectionString"] = _connectionStrings.WriteDbContext.ConnectionString,
+            ["InternalApiOptions:CoreServiceClientId"] = InfrastructureFixture.InternalApiOptions.CoreServiceClientId,
+            ["InternalApiOptions:NotificationServiceClientId"] = InfrastructureFixture.InternalApiOptions.NotificationServiceClientId,
+            ["InternalApiOptions:ProvisioningServiceClientId"] = InfrastructureFixture.InternalApiOptions.ProvisioningServiceClientId,
+        });
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureTestServices(services =>
         {
             UserStatusReader = new TestUserStatusReader([TestUserId, TestModeratorUserId]);
             services.Replace(ServiceDescriptor.Singleton<IUserStatusReader>(UserStatusReader));
         });
-    }
-
-    private void SetInternalAuthenticationOptions(IWebHostBuilder builder)
-    {
-        builder.UseSetting("InternalApiOptions:CoreServiceClientId",
-            InfrastructureFixture.InternalApiOptions.CoreServiceClientId);
-        builder.UseSetting("InternalApiOptions:NotificationServiceClientId",
-            InfrastructureFixture.InternalApiOptions.NotificationServiceClientId);
-        builder.UseSetting("InternalApiOptions:ProvisioningServiceClientId",
-            InfrastructureFixture.InternalApiOptions.ProvisioningServiceClientId);
     }
 
     public CoreServiceClient GetCoreServiceClient(string? username = null)

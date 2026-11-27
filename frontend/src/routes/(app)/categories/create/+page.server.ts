@@ -1,7 +1,7 @@
 import { withApiLocale } from '$lib/client/api-options'
 import { vCreateCategoryRequestBody } from '$lib/utils/client/valibot.gen'
 import { fail, superValidate } from 'sveltekit-superforms'
-import { valibot } from 'sveltekit-superforms/adapters'
+import { valibot } from 'sveltekit-superforms/adapters/valibot'
 import type { PageServerLoad } from './$types'
 import {
 	createCategory,

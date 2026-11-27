@@ -1,6 +1,6 @@
 # Platform
 
-`Platform` — форумная платформа с микросервисным бэкендом на ASP.NET Core/.NET 10 и веб-фронтендом на SvelteKit. В репозитории есть локальная инфраструктура через .NET Aspire, фронтенд-приложение, общие библиотеки и генераторы, интеграционные тесты и конфиги для окружения.
+`Platform` — форумная платформа с микросервисным бэкендом на ASP.NET Core/.NET 11 и веб-фронтендом на SvelteKit. В репозитории есть локальная инфраструктура через .NET Aspire, фронтенд-приложение, общие библиотеки и генераторы, интеграционные тесты и конфиги для окружения.
 
 ## Что уже реализовано
 
@@ -31,7 +31,7 @@
 - `ApiGateway`: YARP reverse proxy, агрегированный OpenAPI, единая точка входа для фронтенда
 - `CoreService`: форумы, категории, темы, сообщения и сценарии модерации
 - `UserService`: локальная read-модель пользователей, синхронизируемая по событиям Keycloak через RabbitMQ
-- `NotificationService`: подписки, внутренние уведомления, фоновая обработка через TickerQ
+- `NotificationService`: подписки, внутренние уведомления, обработка событий через Wolverine
 - `FileService`: загрузка и удаление аватаров в S3-совместимом хранилище
 
 ### Инфраструктура и интеграции
@@ -65,9 +65,9 @@ infrastructure/                Nginx, Keycloak, PostgreSQL и сопутству
 
 ### Бэкенд
 
-- .NET 10
+- .NET 11
 - ASP.NET Core Minimal API
-- Entity Framework Core 10
+- Entity Framework Core 11
 - Linq2Db
 - Wolverine
 - protobuf-net.Grpc
@@ -87,7 +87,7 @@ infrastructure/                Nginx, Keycloak, PostgreSQL и сопутству
 
 ## Что нужно для запуска
 
-- .NET SDK 10
+- .NET SDK 11.0.100
 - Docker Desktop
 - Node.js 22.17 или новее. Docker-образ собирается на Node.js 26 LTS
 - pnpm 12.23.0 (версия указана в `frontend/package.json`)
@@ -157,7 +157,7 @@ pnpm dev
 
 Сидер создает демо-контент и аккаунты. Он стартует после запуска шлюза и содержит небольшую задержку, поэтому после старта окружения стоит немного подождать.
 
-- `moderator` / `12345678`
+- `admin` / `12345678`
 - `user1` ... `user10` / `12345678`
 
 В демо-набор входят форумы, категории, подтвержденные и отклоненные темы, подписки, уведомления и аватары.
@@ -193,7 +193,7 @@ dotnet build backend/Backend.slnx
 ### Запуск интеграционных тестов
 
 ```powershell
-dotnet test backend/IntegrationTests/IntegrationTests.csproj
+dotnet test --project backend/IntegrationTests/IntegrationTests.csproj
 ```
 
 Примечания:

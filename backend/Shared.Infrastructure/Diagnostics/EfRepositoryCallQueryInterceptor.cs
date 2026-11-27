@@ -2,13 +2,15 @@ using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Query;
 
 namespace Shared.Infrastructure.Diagnostics;
 
-internal sealed class EfRepositoryCallQueryInterceptor(RepositoryCallContextAccessor contextAccessor)
-    : IQueryExpressionInterceptor
+internal sealed class EfRepositoryCallQueryInterceptor : IQueryExpressionInterceptor
 {
+    public static EfRepositoryCallQueryInterceptor Instance { get; } = new();
+
     private static readonly MethodInfo TagWithMethod = typeof(EntityFrameworkQueryableExtensions)
         .GetMethods(BindingFlags.Public | BindingFlags.Static)
         .Single(method =>
@@ -21,7 +23,7 @@ internal sealed class EfRepositoryCallQueryInterceptor(RepositoryCallContextAcce
 
     public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData)
     {
-        var repositoryCall = contextAccessor.Current;
+        var repositoryCall = eventData.Context?.GetService<RepositoryCallContextAccessor>().Current;
         return repositoryCall is null
             ? queryExpression
             : new RepositoryCallTagVisitor(repositoryCall).Visit(queryExpression);

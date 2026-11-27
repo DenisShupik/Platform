@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state'
 	import { PUBLIC_APP_NAME } from '$app/env/public'
-	import type { Path } from '$app/types'
 	import { authClient } from '$lib/client'
 	import { appNavigation } from '$lib/client/routes'
 	import { cn } from '$lib/utils.js'
@@ -15,10 +14,6 @@
 	let {
 		administrationAllowedActions
 	}: { administrationAllowedActions: AdministrationAllowedActionsDto } = $props()
-
-	function isActive(href: Path) {
-		return page.url.pathname === resolve(href)
-	}
 
 	function isVisible(navItem: (typeof appNavigation.primary)[number]) {
 		return (
@@ -39,15 +34,16 @@
 	</a>
 	{#if $session.data}
 		<nav class="flex items-center gap-6 text-sm" aria-label={m.nav_primary()}>
-			{#each appNavigation.primary as navItem (navItem.href)}
+			{#each appNavigation.primary as navItem (navItem.routeId)}
 				{#if isVisible(navItem)}
+					{@const active = page.route.id === navItem.routeId}
 					<a
-						href={resolve(navItem.href)}
+						href={resolve(navItem.routeId)}
 						class={cn(
 							'transition-colors hover:text-foreground/80',
-							isActive(navItem.href) ? 'text-foreground' : 'text-foreground/60'
+							active ? 'text-foreground' : 'text-foreground/60'
 						)}
-						aria-current={isActive(navItem.href) ? 'page' : undefined}
+						aria-current={active ? 'page' : undefined}
 					>
 						{navItem.title}
 					</a>

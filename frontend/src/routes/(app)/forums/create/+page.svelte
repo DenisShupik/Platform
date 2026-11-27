@@ -3,7 +3,7 @@
 	import { Input } from '$lib/components/ui/input'
 	import { superForm } from 'sveltekit-superforms'
 	import { vCreateForumRequestBody } from '$lib/utils/client/valibot.gen'
-	import { valibot } from 'sveltekit-superforms/adapters'
+	import { valibotClient } from 'sveltekit-superforms/adapters/valibot'
 	import { untrack } from 'svelte'
 	import { fromAction } from 'svelte/attachments'
 	import { resolve } from '$app/paths'
@@ -15,7 +15,7 @@
 
 	const form = superForm(
 		untrack(() => data.form),
-		{ validators: valibot(vCreateForumRequestBody, { config: { lang: getLocale() } }) }
+		{ validators: valibotClient(vCreateForumRequestBody, { config: { lang: getLocale() } }) }
 	)
 
 	const { form: formData, enhance } = form

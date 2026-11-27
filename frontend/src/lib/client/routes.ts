@@ -1,9 +1,13 @@
-import type { Path } from '$app/types'
+import type { RouteId, RouteParams } from '$app/types'
 import * as m from '$lib/paraglide/messages'
+
+type StaticRouteId = {
+	[Id in RouteId]: RouteParams<Id> extends Record<string, never> ? Id : never
+}[RouteId]
 
 export interface NavigationItem {
 	title: string
-	href: Path
+	routeId: StaticRouteId
 	requiresAuth?: boolean
 	requiresAdministrationAccess?: boolean
 }
@@ -19,21 +23,21 @@ export const appNavigation: AppNavigation = {
 			get title() {
 				return m.nav_watched()
 			},
-			href: 'current-user/watched',
+			routeId: '/(app)/current-user/watched',
 			requiresAuth: true
 		},
 		{
 			get title() {
 				return m.nav_bookmarks()
 			},
-			href: 'current-user/bookmarks',
+			routeId: '/(app)/current-user/bookmarks',
 			requiresAuth: true
 		},
 		{
 			get title() {
 				return m.nav_administration()
 			},
-			href: 'administration',
+			routeId: '/(app)/administration',
 			requiresAuth: true,
 			requiresAdministrationAccess: true
 		}
@@ -43,7 +47,7 @@ export const appNavigation: AppNavigation = {
 			get title() {
 				return m.nav_profile()
 			},
-			href: 'settings/profile'
+			routeId: '/(app)/settings/profile'
 		}
 	]
 }

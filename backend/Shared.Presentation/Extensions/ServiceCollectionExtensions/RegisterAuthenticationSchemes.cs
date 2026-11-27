@@ -51,11 +51,14 @@ public static partial class ServiceCollectionExtensions
                         internalClientIds.Contains(clientId) &&
                         HasAudience(context.User, keycloakOptions.InternalAudience)))
             .AddPolicy(AuthenticationPolicies.CoreServiceInternalApi, policy =>
-                RequireInternalClient(policy, keycloakOptions, internalApiOptions.CoreServiceClientId))
+                RequireInternalClients(policy, keycloakOptions, internalApiOptions.CoreServiceClientId))
             .AddPolicy(AuthenticationPolicies.NotificationServiceInternalApi, policy =>
-                RequireInternalClient(policy, keycloakOptions, internalApiOptions.NotificationServiceClientId))
+                RequireInternalClients(policy, keycloakOptions, internalApiOptions.NotificationServiceClientId))
             .AddPolicy(AuthenticationPolicies.ProvisioningServiceInternalApi, policy =>
-                RequireInternalClient(policy, keycloakOptions, internalApiOptions.ProvisioningServiceClientId));
+                RequireInternalClients(policy, keycloakOptions, internalApiOptions.ProvisioningServiceClientId))
+            .AddPolicy(AuthenticationPolicies.UserDirectoryInternalApi, policy =>
+                RequireInternalClients(policy, keycloakOptions,
+                    internalApiOptions.CoreServiceClientId, internalApiOptions.NotificationServiceClientId));
 
         services
             .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -95,13 +98,14 @@ public static partial class ServiceCollectionExtensions
     private static bool HasAudience(System.Security.Claims.ClaimsPrincipal principal, string audience) =>
         principal.FindAll("aud").Any(claim => claim.Value == audience);
 
-    private static void RequireInternalClient(
+    private static void RequireInternalClients(
         Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder policy,
         KeycloakOptions keycloakOptions,
-        string clientId) =>
+        params string[] clientIds) =>
         policy
             .RequireAuthenticatedUser()
             .RequireAssertion(context =>
-                GetAuthorizedParty(context.User) == clientId &&
+                GetAuthorizedParty(context.User) is { } clientId &&
+                clientIds.Contains(clientId, StringComparer.Ordinal) &&
                 HasAudience(context.User, keycloakOptions.InternalAudience));
 }

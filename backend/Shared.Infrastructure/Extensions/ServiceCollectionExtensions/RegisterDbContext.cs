@@ -35,9 +35,6 @@ public static partial class ServiceCollectionExtensions
             var dataSource = dataSourceBuilder.Build();
 
             var loggerFactory = provider.GetRequiredService<ILoggerFactory>();
-            var efRepositoryCallInterceptor = enableRepositoryCallDiagnostics
-                ? provider.GetRequiredService<EfRepositoryCallQueryInterceptor>()
-                : null;
             var linqToDbRepositoryCallInterceptor = enableRepositoryCallDiagnostics
                 ? provider.GetRequiredService<LinqToDbRepositoryCallCommandInterceptor>()
                 : null;
@@ -67,12 +64,8 @@ public static partial class ServiceCollectionExtensions
 
             if (enableRepositoryCallDiagnostics)
             {
-                options.EnableSensitiveDataLogging();
-            }
-
-            if (efRepositoryCallInterceptor is not null)
-            {
-                options.AddInterceptors(efRepositoryCallInterceptor);
+                options.EnableSensitiveDataLogging()
+                    .AddInterceptors(EfRepositoryCallQueryInterceptor.Instance);
             }
 
             if (!writeable)
@@ -105,7 +98,6 @@ public static partial class ServiceCollectionExtensions
         if (enableRepositoryCallDiagnostics)
         {
             services.TryAddSingleton<RepositoryCallContextAccessor>();
-            services.TryAddSingleton<EfRepositoryCallQueryInterceptor>();
             services.TryAddSingleton<LinqToDbRepositoryCallCommandInterceptor>();
         }
         else
@@ -122,7 +114,7 @@ public static partial class ServiceCollectionExtensions
             enableRepositoryCallDiagnostics,
             useEnumCheckConstraints, mappingSchema);
 
-        LinqToDBForEFTools.Initialize();
+        VogenLinqToDbIntegration.Initialize();
 
         return services;
     }

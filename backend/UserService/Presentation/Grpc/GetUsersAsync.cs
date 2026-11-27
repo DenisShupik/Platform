@@ -1,6 +1,8 @@
 using Grpc.Core;
 using Mapster;
+using Microsoft.AspNetCore.Authorization;
 using ProtoBuf.Grpc;
+using Shared.Presentation.Authorization;
 using UserService.Application.Dtos;
 using UserService.Application.UseCases;
 using UserService.Infrastructure.Grpc.Contracts;
@@ -9,6 +11,7 @@ namespace UserService.Presentation.Grpc;
 
 public sealed partial class GrpcUserService
 {
+    [Authorize(Policy = AuthenticationPolicies.UserDirectoryInternalApi)]
     public async ValueTask<GetUsersResponse> GetUsersAsync(GetUsersRequest request, CallContext context = default)
     {
         var cancellationToken = context.CancellationToken;

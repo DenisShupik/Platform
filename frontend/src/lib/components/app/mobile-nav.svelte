@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { page } from '$app/state'
-	import type { Path } from '$app/types'
 	import { Button } from '$lib/components/ui/button'
 	import * as ScrollArea from '$lib/components/ui/scroll-area'
 	import * as Sheet from '$lib/components/ui/sheet'
@@ -18,10 +17,6 @@
 	let {
 		administrationAllowedActions
 	}: { administrationAllowedActions: AdministrationAllowedActionsDto } = $props()
-
-	function isActive(href: Path) {
-		return page.url.pathname === resolve(href)
-	}
 
 	function isVisible(navItem: (typeof appNavigation.primary)[number]) {
 		return (
@@ -82,14 +77,14 @@
 							<a {...props} href={resolve('/(app)/search')} class="sm:hidden">{m.search()}</a>
 						{/snippet}
 					</Sheet.Close>
-					{#each appNavigation.primary as navItem (navItem.href)}
+					{#each appNavigation.primary as navItem (navItem.routeId)}
 						{#if isVisible(navItem)}
-							{@const active = isActive(navItem.href)}
+							{@const active = page.route.id === navItem.routeId}
 							<Sheet.Close>
 								{#snippet child({ props })}
 									<a
 										{...props}
-										href={resolve(navItem.href)}
+										href={resolve(navItem.routeId)}
 										class={active ? 'font-medium text-foreground' : 'text-foreground/70'}
 										aria-current={active ? 'page' : undefined}
 									>

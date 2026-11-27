@@ -297,7 +297,7 @@
         "backchannel.logout.revoke.offline.tokens": "false"
       },
       "fullScopeAllowed": false,
-      "defaultClientScopes": ["roles"]
+      "defaultClientScopes": ["roles", "kc-admin-api"]
     }
   ],
   "users": [

@@ -7,6 +7,7 @@ using Shared.Tests.Services;
 
 namespace IntegrationTests.Tests;
 
+[NotInParallel(nameof(DirectCapabilityGrantTests))]
 public sealed class DirectCapabilityGrantTests
 {
     [ClassDataSource<CoreServiceTestsFixture<DirectCapabilityGrantTests>>(Shared = SharedType.PerClass)]

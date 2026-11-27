@@ -1,8 +1,11 @@
 using IntegrationTests.TestDoubles;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NotificationService.Application.Interfaces;
 using Shared.Domain.ValueObjects;
@@ -65,36 +68,34 @@ public sealed class NotificationServiceTestsFixture<T> : WebApplicationFactory<N
         );
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    protected override void ConfigureWebApplicationBuilder(IHostApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(_connectionStrings);
 
-        builder.UseEnvironment("Development");
-        builder.UseSetting("KeycloakOptions:MetadataAddress", InfrastructureFixture.KeycloakOptions.MetadataAddress);
-        builder.UseSetting("KeycloakOptions:Issuer", InfrastructureFixture.KeycloakOptions.Issuer);
-        builder.UseSetting("KeycloakOptions:Audience", InfrastructureFixture.KeycloakOptions.Audience);
-        builder.UseSetting("KeycloakOptions:InternalAudience",
-            InfrastructureFixture.KeycloakOptions.InternalAudience);
-        builder.UseSetting("KeycloakOptions:Realm", InfrastructureFixture.KeycloakOptions.Realm);
-        builder.UseSetting("InternalApiOptions:CoreServiceClientId",
-            InfrastructureFixture.InternalApiOptions.CoreServiceClientId);
-        builder.UseSetting("InternalApiOptions:NotificationServiceClientId",
-            InfrastructureFixture.InternalApiOptions.NotificationServiceClientId);
-        builder.UseSetting("InternalApiOptions:ProvisioningServiceClientId",
-            InfrastructureFixture.InternalApiOptions.ProvisioningServiceClientId);
-        builder.UseSetting("ServiceAccountOptions:ClientId",
-            InfrastructureFixture.NotificationServiceAccountOptions.ClientId);
-        builder.UseSetting("ServiceAccountOptions:ClientSecret",
-            InfrastructureFixture.NotificationServiceAccountOptions.ClientSecret);
-        builder.UseSetting("RabbitMqOptions:Host", InfrastructureFixture.RabbitMqOptions.Host);
-        builder.UseSetting("RabbitMqOptions:Username", InfrastructureFixture.RabbitMqOptions.Username);
-        builder.UseSetting("RabbitMqOptions:Password", InfrastructureFixture.RabbitMqOptions.Password);
-        builder.UseSetting("ValkeyOptions:ConnectionString", "localhost:6379,password=12345678");
-        builder.UseSetting("NotificationServiceOptions:ReadonlyConnectionString",
-            _connectionStrings.ReadDbContext.ConnectionString);
-        builder.UseSetting("NotificationServiceOptions:WritableConnectionString",
-            _connectionStrings.WriteDbContext.ConnectionString);
-        builder.ConfigureServices(services =>
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["KeycloakOptions:MetadataAddress"] = InfrastructureFixture.KeycloakOptions.MetadataAddress,
+            ["KeycloakOptions:Issuer"] = InfrastructureFixture.KeycloakOptions.Issuer,
+            ["KeycloakOptions:Audience"] = InfrastructureFixture.KeycloakOptions.Audience,
+            ["KeycloakOptions:InternalAudience"] = InfrastructureFixture.KeycloakOptions.InternalAudience,
+            ["KeycloakOptions:Realm"] = InfrastructureFixture.KeycloakOptions.Realm,
+            ["InternalApiOptions:CoreServiceClientId"] = InfrastructureFixture.InternalApiOptions.CoreServiceClientId,
+            ["InternalApiOptions:NotificationServiceClientId"] = InfrastructureFixture.InternalApiOptions.NotificationServiceClientId,
+            ["InternalApiOptions:ProvisioningServiceClientId"] = InfrastructureFixture.InternalApiOptions.ProvisioningServiceClientId,
+            ["ServiceAccountOptions:ClientId"] = InfrastructureFixture.NotificationServiceAccountOptions.ClientId,
+            ["ServiceAccountOptions:ClientSecret"] = InfrastructureFixture.NotificationServiceAccountOptions.ClientSecret,
+            ["RabbitMqOptions:Host"] = InfrastructureFixture.RabbitMqOptions.Host,
+            ["RabbitMqOptions:Username"] = InfrastructureFixture.RabbitMqOptions.Username,
+            ["RabbitMqOptions:Password"] = InfrastructureFixture.RabbitMqOptions.Password,
+            ["ValkeyOptions:ConnectionString"] = "localhost:6379,password=12345678",
+            ["NotificationServiceOptions:ReadonlyConnectionString"] = _connectionStrings.ReadDbContext.ConnectionString,
+            ["NotificationServiceOptions:WritableConnectionString"] = _connectionStrings.WriteDbContext.ConnectionString,
+        });
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IThreadAccessReader>();
             services.AddSingleton<IThreadAccessReader>(ThreadAccessReader);
