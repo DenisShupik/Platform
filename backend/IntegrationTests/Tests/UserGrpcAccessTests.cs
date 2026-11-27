@@ -29,9 +29,9 @@ public sealed class UserGrpcAccessTests
 
         var response = await client.GetUsersAsync(new GetUsersRequest
         {
-            UserIds = new IdSet<UserId, Guid>([Fixture.TestUserId])
+            UserIds = new IdSet<UserId, Guid>([UserId.From(Guid.CreateVersion7())])
         }, cancellationToken);
-        await Assert.That(response).IsNotNull();
+        await Assert.That(response.Users).IsEmpty();
 
         var error = await Assert.That(async () => await client.GetUserAsync(
                 new GetUserRequest { UserId = Fixture.TestUserId }, cancellationToken))

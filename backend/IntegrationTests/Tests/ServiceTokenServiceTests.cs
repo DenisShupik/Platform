@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using Microsoft.Extensions.Options;
 using Shared.Infrastructure.Options;
 using Shared.Infrastructure.Services;
@@ -46,11 +47,15 @@ public sealed class ServiceTokenServiceTests
 
         using var firstResponse = await client.GetAsync("https://service.test/first");
         using var secondResponse = await client.GetAsync("https://service.test/second");
+        using var thirdResponse = await client.GetAsync("https://service.test/third");
 
         await Assert.That(firstResponse.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
         await Assert.That(secondResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(thirdResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(tokenHandler.RequestCount).IsEqualTo(2);
-        await Assert.That(targetHandler.Tokens).IsEquivalentTo(["token-1", "token-2"]);
+        await Assert.That(targetHandler.Authorizations.Select(header => header?.Parameter ?? string.Empty))
+            .IsEquivalentTo(["token-1", "token-2", "token-2"]);
+        await Assert.That(ReferenceEquals(targetHandler.Authorizations[1], targetHandler.Authorizations[2])).IsTrue();
     }
 
     private static HttpClient CreateAuthorizedClient(
@@ -122,14 +127,14 @@ public sealed class ServiceTokenServiceTests
 
     private sealed class UnauthorizedThenSuccessHandler : HttpMessageHandler
     {
-        public List<string> Tokens { get; } = [];
+        public List<AuthenticationHeaderValue?> Authorizations { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            Tokens.Add(request.Headers.Authorization?.Parameter ?? string.Empty);
-            var statusCode = Tokens.Count == 1
+            Authorizations.Add(request.Headers.Authorization);
+            var statusCode = Authorizations.Count == 1
                 ? HttpStatusCode.Unauthorized
                 : HttpStatusCode.OK;
             return Task.FromResult(new HttpResponseMessage(statusCode));

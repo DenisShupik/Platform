@@ -10,31 +10,39 @@ namespace CoreService.Presentation.Grpc;
 public sealed partial class GrpcCoreService
 {
     [Authorize(Policy = AuthenticationPolicies.NotificationServiceInternalApi)]
-    public async ValueTask<GetThreadsResponse> GetThreadsAsync(GetThreadsRequest request, CallContext context = default)
-    {
-        var cancellationToken = context.CancellationToken;
-        var httpContext = context.ServerCallContext?.GetHttpContext() ?? throw new Exception("Internal server error");
+    public async ValueTask<GetThreadsResponse> GetThreadsAsync(GetThreadsRequest request, CallContext context = default) =>
+        new(await ReadThreadsAsync<GetThreadResponse>(request, context));
 
-        var queriedBy = await ResolveActorAsync(request.RequestedBy, httpContext.RequestServices, cancellationToken);
-        var query = new GetThreadsBulkQuery<GetThreadResponse>
+    [Authorize(Policy = AuthenticationPolicies.NotificationServiceInternalApi)]
+    public async ValueTask<GetReadableThreadTitlesResponse> GetReadableThreadTitlesAsync(GetThreadsRequest request,
+        CallContext context = default) =>
+        new(await ReadThreadsAsync<ReadableThreadTitle>(request, context));
+
+    [Authorize(Policy = AuthenticationPolicies.NotificationServiceInternalApi)]
+    public async ValueTask<GetReadableThreadIdsResponse> GetReadableThreadIdsAsync(GetThreadsRequest request,
+        CallContext context = default)
+    {
+        var httpContext = context.ServerCallContext?.GetHttpContext() ?? throw new Exception("Internal server error");
+        var handler = httpContext.RequestServices.GetRequiredService<GetReadableThreadIdsQueryHandler>();
+        var query = new GetReadableThreadIdsQuery
         {
             ThreadIds = request.ThreadIds,
-            QueriedBy = queriedBy,
+            QueriedBy = ResolveActor(request.RequestedBy)
         };
 
-        var handler = httpContext.RequestServices.GetRequiredService<GetThreadsBulkQueryHandler<GetThreadResponse>>();
-        var result = await handler.HandleAsync(query, cancellationToken);
+        return new GetReadableThreadIdsResponse(await handler.HandleAsync(query, context.CancellationToken));
+    }
 
-        var threads = new List<GetThreadResponse>(result.Capacity);
-        foreach (var item in result.Values)
+    private static Task<List<T>> ReadThreadsAsync<T>(GetThreadsRequest request, CallContext context) where T : notnull
+    {
+        var httpContext = context.ServerCallContext?.GetHttpContext() ?? throw new Exception("Internal server error");
+        var handler = httpContext.RequestServices.GetRequiredService<GetReadableThreadsQueryHandler<T>>();
+        var query = new GetReadableThreadsQuery<T>
         {
-            if (!item.TryGetValue(out var threadDto)) continue;
-            threads.Add(threadDto);
-        }
-
-        return new GetThreadsResponse
-        {
-            Threads = threads
+            ThreadIds = request.ThreadIds,
+            QueriedBy = ResolveActor(request.RequestedBy)
         };
+
+        return handler.HandleAsync(query, context.CancellationToken);
     }
 }

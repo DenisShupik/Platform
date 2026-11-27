@@ -12,14 +12,14 @@ public interface IThreadSubscriptionReadRepository
     Task<bool> ExistsExcludingUserAsync(ThreadId threadId, UserId? userId, CancellationToken cancellationToken);
 
     Task<PagedList<ThreadId>> GetSubscribedThreadIdsAsync(GetThreadSubscriptionsPagedQuery query,
-        IReadOnlySet<ThreadId> readableThreadIds,
+        IReadOnlyCollection<ThreadId> readableThreadIds,
         CancellationToken cancellationToken);
 
-    Task<IReadOnlySet<ThreadId>> GetAllSubscribedThreadIdsAsync(
+    Task<List<ThreadId>> GetAllSubscribedThreadIdsAsync(
         UserId userId,
         CancellationToken cancellationToken);
 
     Task<List<T>> GetLatestEventsAsync<T>(GetThreadSubscriptionLatestEventsPagedQuery<T> query,
-        IReadOnlySet<ThreadId> readableThreadIds,
+        IReadOnlyCollection<ThreadId> readableThreadIds,
         CancellationToken cancellationToken) where T : IThreadEventProjection;
 }

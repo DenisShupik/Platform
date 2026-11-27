@@ -7,6 +7,7 @@ using CoreService.Presentation;
 using CoreService.Presentation.Grpc;
 using CoreService.Presentation.Rest;
 using JasperFx.CodeGeneration;
+using Npgsql;
 using ProtoBuf.Grpc.Server;
 using Shared.Infrastructure.Options;
 using Shared.Presentation.Authorization;
@@ -23,13 +24,9 @@ builder.AddApplicationServices();
 builder.AddInfrastructureServices<CoreServiceOptions>();
 builder.AddPresentationServices();
 
-// TODO: Следовало бы включить в DependencyInjection, но AddWolverine можно вызвать лишь раз и WolverineOptions нет возможности настроить идиоматично
 builder.Services.AddWolverine(options =>
 {
     options.Discovery.DisableConventionalDiscovery();
-
-    var coreServiceOptions = builder.Configuration.GetSection(nameof(CoreServiceOptions)).Get<CoreServiceOptions>();
-    ArgumentNullException.ThrowIfNull(coreServiceOptions);
 
     var rabbitMqOptions = builder.Configuration.GetSection(nameof(RabbitMqOptions)).Get<RabbitMqOptions>();
     ArgumentNullException.ThrowIfNull(rabbitMqOptions);
@@ -55,7 +52,9 @@ builder.Services.AddWolverine(options =>
     options.UseFluentValidation(RegistrationBehavior.ExplicitRegistration);
     options.CodeGeneration.TypeLoadMode = TypeLoadMode.Auto;
     options.CodeGeneration.AlwaysUseServiceLocationFor<WriteApplicationDbContext>();
-    options.PersistMessagesWithPostgresql(coreServiceOptions.WritableConnectionString, Constants.WolverineSchema);
+    options.PersistMessagesWithPostgresqlUsingDataSourceFromContainer(
+        services => services.GetRequiredKeyedService<NpgsqlDataSource>(typeof(WriteApplicationDbContext)),
+        Constants.WolverineSchema);
     options.UseEntityFrameworkCoreTransactions();
     options.Policies.UseDurableOutboxOnAllSendingEndpoints();
 });

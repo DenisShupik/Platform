@@ -17,16 +17,9 @@ public sealed class IdSet<T, P> : HashSet<T>, IReferenceTypeWithTryParseExtended
     {
     }
 
-    private IdSet(IEnumerable<T> collection) : base(collection)
+    public IdSet(IEnumerable<T> collection) : base(collection)
     {
-    }
-
-    public IdSet(HashSet<T> collection) : base(
-        collection.Count == 0
-            ? throw new ValidationException(ErrorMessage)
-            : collection
-    )
-    {
+        if (Count == 0) throw new ValidationException(ErrorMessage);
     }
 
     public static IdSet<T, P>? TryCreate<V>(Dictionary<T, V>.KeyCollection collection)

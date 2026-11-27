@@ -21,5 +21,5 @@ public sealed class GetUsersResponse
     /// Пользователи
     /// </summary>
     [ProtoMember(1)]
-    public required List<GetUserResponse> Users { get; init; }
+    public List<GetUserResponse> Users { get; } = [];
 }

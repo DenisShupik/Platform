@@ -1,11 +1,10 @@
 using NotificationService.Application.Authorization;
 using NotificationService.Application.Dtos;
-using Shared.Domain.Abstractions.Results;
 using NotificationService.Application.Interfaces;
-using NotificationService.Domain.Entities;
 using NotificationService.Domain.Errors;
 using Shared.Application.Abstractions;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
 namespace NotificationService.Application.UseCases;
@@ -58,10 +57,8 @@ public sealed class GetThreadSubscriptionLatestEventsPagedQueryHandler<T> : IQue
         if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
 
         var threadIds = await _repository.GetAllSubscribedThreadIdsAsync(query.UserId, cancellationToken);
-        var readableThreadIds = (await _threadAccessReader.GetReadableAsync(
-                threadIds, query.RequestedBy.UserId, cancellationToken))
-            .Select(thread => thread.ThreadId)
-            .ToHashSet();
+        var readableThreadIds = await _threadAccessReader.GetReadableIdsAsync(
+            threadIds, query.RequestedBy.UserId, cancellationToken);
 
         return await _repository.GetLatestEventsAsync(query, readableThreadIds, cancellationToken);
     }

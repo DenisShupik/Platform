@@ -1,6 +1,5 @@
 using CoreService.Domain.ValueObjects;
 using CoreService.Infrastructure.Grpc.Client;
-using CoreService.Infrastructure.Grpc.Contracts;
 using FluentValidation;
 using LinqToDB.Mapping;
 using NotificationService.Application.Interfaces;
@@ -62,20 +61,18 @@ public static class DependencyInjection
 
         builder.Services.RegisterFusionCache();
 
-        builder.Services.RegisterGrpcRuntimeTypeModel(model =>
-        {
-            model.MapCoreServiceTypes();
-            model.MapUserServiceTypes();
-        });
+        builder.Services.RegisterGrpcRuntimeTypeModel();
         builder.Services.AddSingleton<ServiceTokenService>();
         builder.Services.AddTransient<ServiceTokenService.Handler>();
-        builder.Services.AddCoreServiceGrpcClient(new Uri("http://localhost:8011"))
+
+        var notificationServiceOptions = builder.Configuration.GetRequiredSection(nameof(NotificationServiceOptions))
+            .Get<NotificationServiceOptions>();
+        ArgumentNullException.ThrowIfNull(notificationServiceOptions);
+
+        builder.Services.AddCoreServiceGrpcClient(notificationServiceOptions.CoreServiceGrpcAddress)
             .AddHttpMessageHandler<ServiceTokenService.Handler>();
         builder.Services.AddCodeFirstGrpcClient<IGrpcUserService>(options =>
-            {
-                // TODO: replace with service discovery/options.
-                options.Address = new Uri("http://localhost:8021");
-            })
+                options.Address = notificationServiceOptions.UserServiceGrpcAddress)
             .AddHttpMessageHandler<ServiceTokenService.Handler>();
         builder.Services.AddSingleton<IThreadAccessReader, CoreThreadAccessReader>();
         builder.Services.AddSingleton<IUserDirectoryReader, UserDirectoryReader>();

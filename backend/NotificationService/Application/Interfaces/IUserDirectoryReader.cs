@@ -1,11 +1,11 @@
-using NotificationService.Application.Dtos;
 using Shared.Domain.ValueObjects;
+using UserService.Domain.ValueObjects;
 
 namespace NotificationService.Application.Interfaces;
 
 public interface IUserDirectoryReader
 {
-    ValueTask<IReadOnlyList<UserSummaryDto>> GetUsersAsync(
+    ValueTask<Dictionary<UserId, Username>> GetUsernamesAsync(
         ICollection<UserId> userIds,
         CancellationToken cancellationToken);
 }

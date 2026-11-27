@@ -1,8 +1,8 @@
 using CoreService.Application.UseCases;
 using CoreService.Domain.Errors;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Domain.Interfaces;
 using CoreService.Domain.ValueObjects;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
 namespace CoreService.Application.Interfaces;
@@ -19,6 +19,11 @@ public interface IThreadReadRepository
     public Task<Dictionary<ThreadId, Result<T, ThreadNotFoundError, PermissionDeniedError>>> GetBulkAsync<T>(
         GetThreadsBulkQuery<T> query,
         CancellationToken cancellationToken) where T : notnull;
+
+    public Task<List<T>> GetReadableAsync<T>(GetReadableThreadsQuery<T> query, CancellationToken cancellationToken)
+        where T : notnull;
+
+    public Task<List<ThreadId>> GetReadableIdsAsync(GetReadableThreadIdsQuery query, CancellationToken cancellationToken);
 
     public Task<List<T>> GetAllAsync<T>(GetThreadsPagedQuery<T> request, CancellationToken cancellationToken);
     public Task<Count> GetCountAsync(GetThreadsCountQuery request, CancellationToken cancellationToken);

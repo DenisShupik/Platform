@@ -46,17 +46,20 @@ public sealed class NotificationAuthorizationFilteringTests
 
         var repository = scope.ServiceProvider.GetRequiredService<INotificationReadRepository>();
         var query = CreateQuery(Fixture.TestUserId, PaginationOffset.Default);
-        var readableThreadIds = new HashSet<ThreadId> { readableThreadId };
+        var readableThreads = new Dictionary<ThreadId, ThreadTitle>
+        {
+            [readableThreadId] = ThreadTitle.From("Доступная тема")
+        };
 
         var firstPage = await repository.GetAllAsync<InternalNotificationDto>(
             query,
-            readableThreadIds,
+            readableThreads.Keys,
             cancellationToken);
         var count = await repository.GetCountAsync(
             Fixture.TestUserId,
             null,
             ChannelType.Internal,
-            readableThreadIds,
+            [readableThreadId],
             cancellationToken);
 
         await Assert.That(firstPage.Items).HasSingleItem();
@@ -65,7 +68,7 @@ public sealed class NotificationAuthorizationFilteringTests
 
         var emptyPage = await repository.GetAllAsync<InternalNotificationDto>(
             CreateQuery(Fixture.TestUserId, PaginationOffset.From(10)),
-            readableThreadIds,
+            readableThreads.Keys,
             cancellationToken);
         await Assert.That(emptyPage.Items).IsEmpty();
         await Assert.That(emptyPage.TotalCount).IsEqualTo(Count.From(1));

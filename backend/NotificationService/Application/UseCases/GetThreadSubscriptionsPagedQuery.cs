@@ -1,10 +1,10 @@
 using NotificationService.Application.Authorization;
 using NotificationService.Application.Dtos;
-using Shared.Domain.Abstractions.Results;
 using NotificationService.Application.Interfaces;
 using NotificationService.Domain.Errors;
 using Shared.Application.Abstractions;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
 namespace NotificationService.Application.UseCases;
@@ -57,16 +57,21 @@ public sealed class GetThreadSubscriptionsPagedQueryHandler : IQueryHandler<
         var allSubscribedThreadIds = await _repository.GetAllSubscribedThreadIdsAsync(
             query.UserId,
             cancellationToken);
-        var readableThreads = await _threadAccessReader.GetReadableAsync(
+        var threadsById = await _threadAccessReader.GetReadableAsync(
             allSubscribedThreadIds,
             query.RequestedBy.UserId,
             cancellationToken);
-        var threadsById = readableThreads.ToDictionary(thread => thread.ThreadId);
         var subscribedThreadIds = await _repository.GetSubscribedThreadIdsAsync(
             query,
-            threadsById.Keys.ToHashSet(),
+            threadsById.Keys,
             cancellationToken);
-        var visibleThreads = subscribedThreadIds.Items.Select(threadId => threadsById[threadId]).ToList();
+
+        var pageIds = subscribedThreadIds.Items;
+        ThreadSummaryDto[] visibleThreads = pageIds.Count == 0 ? [] : new ThreadSummaryDto[pageIds.Count];
+        for (var index = 0; index < visibleThreads.Length; index++)
+        {
+            visibleThreads[index] = threadsById[pageIds[index]];
+        }
 
         return new PagedList<ThreadSummaryDto>
         {

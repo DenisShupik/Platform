@@ -5,12 +5,6 @@ namespace CoreService.Presentation.Grpc;
 
 public sealed partial class GrpcCoreService
 {
-    private static ValueTask<ActorContext?> ResolveActorAsync(
-        RequestedByActor? requestedBy,
-        IServiceProvider services,
-        CancellationToken cancellationToken)
-    {
-        return ValueTask.FromResult<ActorContext?>(
-            requestedBy is null ? null : new ActorContext(requestedBy.UserId));
-    }
+    private static ActorContext? ResolveActor(RequestedByActor? requestedBy) =>
+        requestedBy is null ? null : new ActorContext(requestedBy.UserId);
 }

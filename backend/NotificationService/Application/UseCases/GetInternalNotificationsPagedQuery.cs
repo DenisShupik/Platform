@@ -51,20 +51,18 @@ public sealed class
             query.IsDelivered,
             Domain.Enums.ChannelType.Internal,
             cancellationToken);
-        var readableThreads = await _threadAccessReader.GetReadableAsync(
+        var threads = await _threadAccessReader.GetReadableTitlesAsync(
             threadIds, query.UserId, cancellationToken);
-        var threads = readableThreads.ToDictionary(thread => thread.ThreadId, thread => thread.Title);
-        var readableThreadIds = threads.Keys.ToHashSet();
         var notificationPagedList = await _notificationReadRepository.GetAllAsync<InternalNotificationDto>(
             query,
-            readableThreadIds,
+            threads.Keys,
             cancellationToken);
         var visibleNotifications = notificationPagedList.Items;
 
         var userIds = new HashSet<UserId>();
-        foreach (var payload in visibleNotifications.Select(e => e.Payload))
+        foreach (var notification in visibleNotifications)
         {
-            switch (payload)
+            switch (notification.Payload)
             {
                 case PostAddedNotifiableEventPayload typedPayload:
                     {
@@ -89,8 +87,7 @@ public sealed class
             }
         }
 
-        var users = (await _userDirectoryReader.GetUsersAsync(userIds, cancellationToken))
-            .ToDictionary(e => e.UserId, e => e.Username);
+        var users = await _userDirectoryReader.GetUsernamesAsync(userIds, cancellationToken);
 
         return new InternalNotificationsPagedDto
         {

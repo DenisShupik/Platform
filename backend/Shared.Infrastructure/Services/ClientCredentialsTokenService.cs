@@ -1,11 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Http.Headers;
 using Shared.Infrastructure.Dtos;
 
 namespace Shared.Infrastructure.Services;
 
 internal sealed class ClientCredentialsTokenService : IDisposable
 {
-    private sealed record TokenData(string Token, DateTime ExpiresAt);
+    private sealed record TokenData(AuthenticationHeaderValue Authorization, DateTime ExpiresAt);
 
     private TokenData? _cachedToken;
     private readonly HttpClient _httpClient;
@@ -29,21 +30,22 @@ internal sealed class ClientCredentialsTokenService : IDisposable
         ]);
     }
 
-    public async Task<string> GetAccessTokenAsync(CancellationToken cancellationToken)
+    public async ValueTask<AuthenticationHeaderValue> GetAuthorizationAsync(CancellationToken cancellationToken)
     {
-        if (TryGetValidToken(out var token)) return token;
+        if (TryGetValidAuthorization(out var authorization)) return authorization;
 
         await _semaphore.WaitAsync(cancellationToken);
         try
         {
-            if (TryGetValidToken(out token)) return token;
+            if (TryGetValidAuthorization(out authorization)) return authorization;
 
             var tokenResponse = await RequestNewTokenAsync(cancellationToken);
+            authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.AccessToken);
             _cachedToken = new TokenData(
-                tokenResponse.AccessToken,
+                authorization,
                 DateTime.UtcNow.AddSeconds(tokenResponse.ExpiresIn));
 
-            return tokenResponse.AccessToken;
+            return authorization;
         }
         finally
         {
@@ -51,25 +53,25 @@ internal sealed class ClientCredentialsTokenService : IDisposable
         }
     }
 
-    public void InvalidateAccessToken(string token)
+    public void InvalidateAuthorization(AuthenticationHeaderValue authorization)
     {
         var cachedToken = _cachedToken;
-        if (cachedToken?.Token == token)
+        if (cachedToken?.Authorization.Equals(authorization) == true)
         {
             Interlocked.CompareExchange(ref _cachedToken, null, cachedToken);
         }
     }
 
-    private bool TryGetValidToken([NotNullWhen(true)] out string? token)
+    private bool TryGetValidAuthorization([NotNullWhen(true)] out AuthenticationHeaderValue? authorization)
     {
         var data = _cachedToken;
         if (data is not null && DateTime.UtcNow.AddSeconds(30) < data.ExpiresAt)
         {
-            token = data.Token;
+            authorization = data.Authorization;
             return true;
         }
 
-        token = null;
+        authorization = null;
         return false;
     }
 

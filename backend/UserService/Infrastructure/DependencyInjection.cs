@@ -11,7 +11,6 @@ using UserService.Application.Interfaces;
 using UserService.Application.UseCases;
 using UserService.Domain.ValueObjects;
 using UserService.Infrastructure.Cache;
-using UserService.Infrastructure.Grpc.Contracts;
 using UserService.Infrastructure.Options;
 using UserService.Infrastructure.Persistence;
 using UserService.Infrastructure.Persistence.Repositories;
@@ -68,11 +67,7 @@ public static class DependencyInjection
             options.SetSkipDistributedCacheWrite(false, false);
         });
 
-        builder.Services.RegisterGrpcRuntimeTypeModel(model =>
-        {
-            model.MapUserServiceTypes();
-            model.CompileInPlace();
-        });
+        builder.Services.RegisterGrpcRuntimeTypeModel();
         builder.Services.AddCodeFirstGrpc();
         builder.Services.AddCodeFirstGrpcReflection();
     }

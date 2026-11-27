@@ -1,9 +1,7 @@
 using Grpc.Core;
-using Mapster;
 using Microsoft.AspNetCore.Authorization;
 using ProtoBuf.Grpc;
 using Shared.Presentation.Authorization;
-using UserService.Application.Dtos;
 using UserService.Application.UseCases;
 using UserService.Infrastructure.Grpc.Contracts;
 
@@ -16,15 +14,15 @@ public sealed partial class GrpcUserService
     {
         var cancellationToken = context.CancellationToken;
         var httpContext = context.ServerCallContext?.GetHttpContext() ?? throw new Exception("Internal server error");
-        var command = new GetUserQuery<UserDto>
+        var query = new GetUserQuery<GetUserResponse>
         {
             UserId = request.UserId
         };
-        var handler = httpContext.RequestServices.GetRequiredService<GetUserQueryHandler<UserDto>>();
-        var response = await handler.HandleAsync(command, cancellationToken);
+        var handler = httpContext.RequestServices.GetRequiredService<GetUserQueryHandler<GetUserResponse>>();
+        var response = await handler.HandleAsync(query, cancellationToken);
 
         return response.Match<GetUserResponse>(
-            data => data.Adapt<GetUserResponse>(),
+            user => user,
             userNotFound => throw userNotFound.GetRpcException()
         );
     }

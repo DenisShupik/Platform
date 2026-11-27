@@ -5,6 +5,7 @@ using NotificationService.Infrastructure.Options;
 using NotificationService.Infrastructure.Persistence;
 using NotificationService.Presentation;
 using NotificationService.Presentation.Rest;
+using Npgsql;
 using Shared.Infrastructure.Options;
 using Shared.Presentation.Extensions;
 using Wolverine;
@@ -19,13 +20,8 @@ builder.AddApplicationServices();
 builder.AddInfrastructureServices<NotificationServiceOptions>();
 builder.AddPresentationServices();
 
-// TODO: Следовало бы включить в DependencyInjection, но AddWolverine можно вызвать лишь раз и WolverineOptions нет возможности настроить идиоматично
 builder.Services.AddWolverine(options =>
 {
-    var notificationServiceOptions = builder.Configuration.GetSection(nameof(NotificationServiceOptions))
-        .Get<NotificationServiceOptions>();
-    ArgumentNullException.ThrowIfNull(notificationServiceOptions);
-
     var rabbitMqOptions = builder.Configuration.GetSection(nameof(RabbitMqOptions)).Get<RabbitMqOptions>();
     ArgumentNullException.ThrowIfNull(rabbitMqOptions);
 
@@ -46,7 +42,8 @@ builder.Services.AddWolverine(options =>
     options.UseFluentValidation(RegistrationBehavior.ExplicitRegistration);
     options.CodeGeneration.TypeLoadMode = TypeLoadMode.Auto;
     options.CodeGeneration.AlwaysUseServiceLocationFor<WriteApplicationDbContext>();
-    options.PersistMessagesWithPostgresql(notificationServiceOptions.WritableConnectionString,
+    options.PersistMessagesWithPostgresqlUsingDataSourceFromContainer(
+        services => services.GetRequiredKeyedService<NpgsqlDataSource>(typeof(WriteApplicationDbContext)),
         serviceNamePrefix + "wolverine");
     options.UseEntityFrameworkCoreTransactions();
     options.Policies.UseDurableInboxOnAllListeners();

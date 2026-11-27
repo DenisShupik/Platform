@@ -115,6 +115,8 @@ Use Wolverine's EF Core transactional outbox through the service unit of work.
 - Unit of work: `CoreService/Infrastructure/Persistence/UnitOfWork.cs`
 - Wolverine PostgreSQL and EF transaction setup: `CoreService/Program.cs`
 
+`RegisterDbContexts` registers a DI-owned `NpgsqlDataSource` for each read or write context. EF Core and LinqToDB use the data source registered for the context. Wolverine resolves the write context's data source with `PersistMessagesWithPostgresqlUsingDataSourceFromContainer`.
+
 The write flow is:
 
 1. Change tracked domain state.

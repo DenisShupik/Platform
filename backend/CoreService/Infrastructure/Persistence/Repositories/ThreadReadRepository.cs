@@ -1,7 +1,5 @@
 using CoreService.Application.Interfaces;
 using CoreService.Application.UseCases;
-using Shared.Domain.Abstractions.Results;
-using Shared.Infrastructure.Generator;
 using CoreService.Domain.Entities;
 using CoreService.Domain.Errors;
 using CoreService.Domain.Interfaces;
@@ -11,8 +9,11 @@ using CoreService.Infrastructure.Persistence.Extensions;
 using LinqToDB;
 using LinqToDB.EntityFrameworkCore;
 using Mapster;
+using Shared.Domain.Abstractions;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.Infrastructure.Extensions;
+using Shared.Infrastructure.Generator;
 using Shared.Infrastructure.Persistence.Abstractions;
 using Thread = CoreService.Domain.Entities.Thread;
 
@@ -100,6 +101,26 @@ public sealed class ThreadReadRepository : IThreadReadRepository
                 , cancellationToken);
 
         return projection;
+    }
+
+    public Task<List<T>> GetReadableAsync<T>(GetReadableThreadsQuery<T> query, CancellationToken cancellationToken)
+        where T : notnull =>
+        SelectReadableThreads(query.ThreadIds, query.QueriedBy)
+            .ProjectToType<T>()
+            .ToListAsyncLinqToDB(cancellationToken);
+
+    public Task<List<ThreadId>> GetReadableIdsAsync(GetReadableThreadIdsQuery query, CancellationToken cancellationToken) =>
+        SelectReadableThreads(query.ThreadIds, query.QueriedBy)
+            .Select(thread => thread.ThreadId)
+            .ToListAsyncLinqToDB(cancellationToken);
+
+    private IQueryable<Thread> SelectReadableThreads(IdSet<ThreadId, Guid> threadIds, ActorContext? queriedBy)
+    {
+        var evaluatedAt = DateTime.UtcNow;
+        return from id in _dbContext.ToTvcLinqToDb(threadIds)
+               join thread in _dbContext.Threads on id equals thread.ThreadId
+               where _dbContext.CanReadThread(thread, queriedBy, evaluatedAt)
+               select thread;
     }
 
     public async Task<List<T>> GetAllAsync<T>(GetThreadsPagedQuery<T> query, CancellationToken cancellationToken)

@@ -1,8 +1,6 @@
-using CoreService.Application.Dtos;
 using CoreService.Application.UseCases;
 using CoreService.Infrastructure.Grpc.Contracts;
 using Grpc.Core;
-using Mapster;
 using Microsoft.AspNetCore.Authorization;
 using ProtoBuf.Grpc;
 using Shared.Presentation.Authorization;
@@ -17,21 +15,19 @@ public sealed partial class GrpcCoreService
         var cancellationToken = context.CancellationToken;
         var httpContext = context.ServerCallContext?.GetHttpContext() ?? throw new Exception("Internal server error");
 
-        var queriedBy = await ResolveActorAsync(request.RequestedBy, httpContext.RequestServices, cancellationToken);
-        var command = new GetThreadQuery<ThreadDto>
+        var query = new GetThreadQuery<GetThreadResponse>
         {
             ThreadId = request.ThreadId,
-            QueriedBy = queriedBy
+            QueriedBy = ResolveActor(request.RequestedBy)
         };
 
-        var handler = httpContext.RequestServices.GetRequiredService<GetThreadQueryHandler<ThreadDto>>();
-        var response = await handler.HandleAsync(command, cancellationToken);
+        var handler = httpContext.RequestServices.GetRequiredService<GetThreadQueryHandler<GetThreadResponse>>();
+        var response = await handler.HandleAsync(query, cancellationToken);
 
-        var t = response.Match<GetThreadResponse>(
-            value => value.Adapt<GetThreadResponse>(),
+        return response.Match<GetThreadResponse>(
+            thread => thread,
             error => throw error.GetRpcException(),
             error => throw error.GetRpcException()
         );
-        return t;
     }
 }

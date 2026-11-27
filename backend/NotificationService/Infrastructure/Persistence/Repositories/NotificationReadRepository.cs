@@ -1,5 +1,5 @@
-using System.Linq.Expressions;
 using System.Globalization;
+using System.Linq.Expressions;
 using CoreService.Domain.ValueObjects;
 using LinqToDB;
 using LinqToDB.EntityFrameworkCore;
@@ -39,13 +39,12 @@ public sealed class NotificationReadRepository : INotificationReadRepository
         _dbContext = dbContext;
     }
 
-    public async Task<IReadOnlySet<ThreadId>> GetThreadIdsAsync(
+    public Task<List<ThreadId>> GetThreadIdsAsync(
         UserId userId,
         bool? isDelivered,
         ChannelType? channel,
-        CancellationToken cancellationToken)
-    {
-        var ids = await _dbContext.Notifications
+        CancellationToken cancellationToken) =>
+        _dbContext.Notifications
             .Where(notification =>
                 notification.UserId == userId &&
                 (isDelivered == null || notification.DeliveredAt != null == isDelivered.Value) &&
@@ -58,11 +57,8 @@ public sealed class NotificationReadRepository : INotificationReadRepository
             .Distinct()
             .ToListAsyncLinqToDB(cancellationToken);
 
-        return ids.ToHashSet();
-    }
-
     public async Task<Count> GetCountAsync(UserId userId, bool? isDelivered, ChannelType? channel,
-        IReadOnlySet<ThreadId> readableThreadIds,
+        IReadOnlyCollection<ThreadId> readableThreadIds,
         CancellationToken cancellationToken)
     {
         return Count.From(await _dbContext.Notifications
@@ -76,7 +72,7 @@ public sealed class NotificationReadRepository : INotificationReadRepository
     }
 
     public async Task<PagedList<T>> GetAllAsync<T>(GetInternalNotificationsPagedQuery request,
-        IReadOnlySet<ThreadId> readableThreadIds,
+        IReadOnlyCollection<ThreadId> readableThreadIds,
         CancellationToken cancellationToken)
     {
         var filtered = _dbContext.Notifications

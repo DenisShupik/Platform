@@ -18,6 +18,16 @@ public sealed class CoreServiceGrpcClient(IGrpcCoreService client)
         CancellationToken cancellationToken = default) =>
         client.GetThreadsAsync(request, cancellationToken);
 
+    public ValueTask<GetReadableThreadIdsResponse> GetReadableThreadIdsAsync(
+        GetThreadsRequest request,
+        CancellationToken cancellationToken = default) =>
+        client.GetReadableThreadIdsAsync(request, cancellationToken);
+
+    public ValueTask<GetReadableThreadTitlesResponse> GetReadableThreadTitlesAsync(
+        GetThreadsRequest request,
+        CancellationToken cancellationToken = default) =>
+        client.GetReadableThreadTitlesAsync(request, cancellationToken);
+
     public ValueTask<GetPostResponse> GetPostAsync(
         GetPostRequest request,
         CancellationToken cancellationToken = default) =>

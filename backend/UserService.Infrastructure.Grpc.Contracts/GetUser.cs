@@ -15,6 +15,7 @@ public sealed class GetUserRequest
 }
 
 [ProtoContract]
+[ProtoReserved(3)]
 public sealed class GetUserResponse
 {
     /// <summary>
@@ -28,12 +29,6 @@ public sealed class GetUserResponse
     /// </summary>
     [ProtoMember(2)]
     public Username Username { get; set; }
-
-    /// <summary>
-    /// Электронная почта пользователя
-    /// </summary>
-    [ProtoMember(3)]
-    public string Email { get; set; }
 
     /// <summary>
     /// Активна ли учетная запись пользователя

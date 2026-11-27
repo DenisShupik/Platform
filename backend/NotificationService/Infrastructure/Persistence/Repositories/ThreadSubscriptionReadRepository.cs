@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Linq.Expressions;
-using Shared.Infrastructure.Generator;
 using CoreService.Domain.ValueObjects;
 using LinqToDB;
 using LinqToDB.EntityFrameworkCore;
@@ -13,6 +12,7 @@ using Npgsql.NameTranslation;
 using Shared.Application.Abstractions;
 using Shared.Domain.ValueObjects;
 using Shared.Infrastructure.Extensions;
+using Shared.Infrastructure.Generator;
 using Shared.Infrastructure.Persistence.Abstractions;
 
 namespace NotificationService.Infrastructure.Persistence.Repositories;
@@ -63,7 +63,7 @@ public sealed class ThreadSubscriptionReadRepository : IThreadSubscriptionReadRe
     }
 
     public async Task<PagedList<ThreadId>> GetSubscribedThreadIdsAsync(GetThreadSubscriptionsPagedQuery query,
-        IReadOnlySet<ThreadId> readableThreadIds,
+        IReadOnlyCollection<ThreadId> readableThreadIds,
         CancellationToken cancellationToken)
     {
         var projections = await _dbContext.ThreadSubscriptions
@@ -86,19 +86,15 @@ public sealed class ThreadSubscriptionReadRepository : IThreadSubscriptionReadRe
         };
     }
 
-    public async Task<IReadOnlySet<ThreadId>> GetAllSubscribedThreadIdsAsync(
+    public Task<List<ThreadId>> GetAllSubscribedThreadIdsAsync(
         UserId userId,
-        CancellationToken cancellationToken)
-    {
-        var threadIds = await _dbContext.ThreadSubscriptions
+        CancellationToken cancellationToken) =>
+        _dbContext.ThreadSubscriptions
             .Where(subscription => subscription.UserId == userId)
             .Select(subscription => subscription.ThreadId)
             .ToListAsyncLinqToDB(cancellationToken);
-        return threadIds.ToHashSet();
-    }
-
     public async Task<List<T>> GetLatestEventsAsync<T>(GetThreadSubscriptionLatestEventsPagedQuery<T> query,
-        IReadOnlySet<ThreadId> readableThreadIds,
+        IReadOnlyCollection<ThreadId> readableThreadIds,
         CancellationToken cancellationToken) where T : IThreadEventProjection
     {
         var queryable =

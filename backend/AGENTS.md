@@ -31,7 +31,7 @@ These instructions apply to every file under `backend/`.
 ## Messaging and scheduled work
 
 - Use Wolverine's EF Core integration and `IDbContextOutbox<TDbContext>` for transactional messaging. Publish through the unit of work and commit with `SaveChangesAndFlushMessagesAsync`.
-- Configure Wolverine persistence with `PersistMessagesWithPostgresql` and `UseEntityFrameworkCoreTransactions`; use Wolverine policies for durable inbox/outbox and retries.
+- Configure Wolverine PostgreSQL persistence with `UseEntityFrameworkCoreTransactions`. Use `PersistMessagesWithPostgresqlUsingDataSourceFromContainer` when reusing the managed write data source. Use Wolverine policies for durable inbox/outbox and retries.
 - Do not create custom outbox tables, dispatch loops, retry queues, or polling workers.
 - A Wolverine saga is for a genuinely stateful, multi-message business workflow. It is not a replacement for the transactional outbox around a single durable side effect.
 - Use TickerQ for recurring or scheduled application work. Do not add a custom `BackgroundService`, timer, or delay loop for scheduling.

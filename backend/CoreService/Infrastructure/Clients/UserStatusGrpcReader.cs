@@ -7,25 +7,27 @@ namespace CoreService.Infrastructure.Clients;
 
 public sealed class UserStatusGrpcReader(IGrpcUserService userService) : IUserStatusReader
 {
-    public async ValueTask<bool> ExistsAsync(UserId userId, CancellationToken cancellationToken) =>
-        await GetAsync(userId, cancellationToken) is not null;
+    public ValueTask<bool> ExistsAsync(UserId userId, CancellationToken cancellationToken) =>
+        CheckAsync(userId, requireEnabled: false, cancellationToken);
 
-    public async ValueTask<bool> IsActiveAsync(UserId userId, CancellationToken cancellationToken) =>
-        (await GetAsync(userId, cancellationToken))?.Enabled == true;
+    public ValueTask<bool> IsActiveAsync(UserId userId, CancellationToken cancellationToken) =>
+        CheckAsync(userId, requireEnabled: true, cancellationToken);
 
-    private async ValueTask<GetUserResponse?> GetAsync(
+    private async ValueTask<bool> CheckAsync(
         UserId userId,
+        bool requireEnabled,
         CancellationToken cancellationToken)
     {
         try
         {
-            return await userService.GetUserAsync(
+            var user = await userService.GetUserAsync(
                 new GetUserRequest { UserId = userId },
                 cancellationToken);
+            return user is not null && (!requireEnabled || user.Enabled);
         }
         catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
         {
-            return null;
+            return false;
         }
     }
 }

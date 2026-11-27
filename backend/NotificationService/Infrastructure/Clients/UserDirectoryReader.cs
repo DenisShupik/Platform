@@ -1,14 +1,14 @@
-using NotificationService.Application.Dtos;
 using NotificationService.Application.Interfaces;
 using Shared.Domain.Abstractions;
 using Shared.Domain.ValueObjects;
+using UserService.Domain.ValueObjects;
 using UserService.Infrastructure.Grpc.Contracts;
 
 namespace NotificationService.Infrastructure.Clients;
 
 public sealed class UserDirectoryReader(IGrpcUserService userService) : IUserDirectoryReader
 {
-    public async ValueTask<IReadOnlyList<UserSummaryDto>> GetUsersAsync(
+    public async ValueTask<Dictionary<UserId, Username>> GetUsernamesAsync(
         ICollection<UserId> userIds,
         CancellationToken cancellationToken)
     {
@@ -16,16 +16,9 @@ public sealed class UserDirectoryReader(IGrpcUserService userService) : IUserDir
 
         var response = await userService.GetUsersAsync(new GetUsersRequest
         {
-            UserIds = new IdSet<UserId, Guid>([.. userIds])
+            UserIds = new IdSet<UserId, Guid>(userIds)
         }, cancellationToken);
 
-        return
-        [
-            .. response.Users.Select(user => new UserSummaryDto
-            {
-                UserId = user.UserId,
-                Username = user.Username
-            })
-        ];
+        return response.Users.ToDictionary(static user => user.UserId, static user => user.Username);
     }
 }

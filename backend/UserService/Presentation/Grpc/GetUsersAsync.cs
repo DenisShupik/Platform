@@ -1,9 +1,7 @@
 using Grpc.Core;
-using Mapster;
 using Microsoft.AspNetCore.Authorization;
 using ProtoBuf.Grpc;
 using Shared.Presentation.Authorization;
-using UserService.Application.Dtos;
 using UserService.Application.UseCases;
 using UserService.Infrastructure.Grpc.Contracts;
 
@@ -16,25 +14,22 @@ public sealed partial class GrpcUserService
     {
         var cancellationToken = context.CancellationToken;
         var httpContext = context.ServerCallContext?.GetHttpContext() ?? throw new Exception("Internal server error");
-        var query = new GetUsersBulkQuery<UserDto>
+        var query = new GetUsersBulkQuery<GetUserResponse>
         {
             UserIds = request.UserIds
         };
-        var handler = httpContext.RequestServices.GetRequiredService<GetUsersBulkQueryHandler<UserDto>>();
+        var handler = httpContext.RequestServices.GetRequiredService<GetUsersBulkQueryHandler<GetUserResponse>>();
         var result = await handler.HandleAsync(query, cancellationToken);
 
-        var users = new List<GetUserResponse>();
-        foreach (var value in result.Values)
+        var response = new GetUsersResponse();
+        var users = response.Users;
+        foreach (var (_, value) in result)
         {
-            if (value.TryGetValue(out var userDto))
-            {
-                users.Add(userDto.Adapt<GetUserResponse>());
-            }
+            if (!value.TryGetValue(out var user)) continue;
+            if (users.Count == 0) users.Capacity = result.Count;
+            users.Add(user);
         }
 
-        return new GetUsersResponse
-        {
-            Users = users
-        };
+        return response;
     }
 }

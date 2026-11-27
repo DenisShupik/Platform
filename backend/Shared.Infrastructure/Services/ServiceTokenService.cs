@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using Microsoft.Extensions.Options;
 using Shared.Infrastructure.Options;
 
@@ -12,13 +11,13 @@ public sealed class ServiceTokenService : IDisposable
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            var token = await tokenService.GetAccessTokenAsync(cancellationToken);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var authorization = await tokenService._tokenService.GetAuthorizationAsync(cancellationToken);
+            request.Headers.Authorization = authorization;
 
             var response = await base.SendAsync(request, cancellationToken);
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                tokenService.InvalidateAccessToken(token);
+                tokenService._tokenService.InvalidateAuthorization(authorization);
             }
 
             return response;
@@ -52,12 +51,6 @@ public sealed class ServiceTokenService : IDisposable
             serviceAccount.ClientSecret,
             tokenHttpMessageHandler);
     }
-
-    private Task<string> GetAccessTokenAsync(CancellationToken cancellationToken) =>
-        _tokenService.GetAccessTokenAsync(cancellationToken);
-
-    private void InvalidateAccessToken(string token) =>
-        _tokenService.InvalidateAccessToken(token);
 
     public void Dispose() => _tokenService.Dispose();
 }

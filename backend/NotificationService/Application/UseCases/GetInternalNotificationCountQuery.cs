@@ -39,12 +39,10 @@ public sealed class GetInternalNotificationCountQueryHandler : IQueryHandler<Get
             query.IsDelivered,
             ChannelType.Internal,
             cancellationToken);
-        var readableThreadIds = (await _threadAccessReader.GetReadableAsync(
-                threadIds,
-                query.QueriedBy.UserId,
-                cancellationToken))
-            .Select(thread => thread.ThreadId)
-            .ToHashSet();
+        var readableThreadIds = await _threadAccessReader.GetReadableIdsAsync(
+            threadIds,
+            query.QueriedBy.UserId,
+            cancellationToken);
 
         return await _notificationReadRepository.GetCountAsync(
             query.QueriedBy.UserId,

@@ -18,9 +18,21 @@ public sealed class TestThreadAccessReader : IThreadAccessReader
         CancellationToken cancellationToken) =>
         ValueTask.FromResult(!_deniedThreadIds.ContainsKey(threadId));
 
-    public ValueTask<IReadOnlyList<ThreadSummaryDto>> GetReadableAsync(
-        IReadOnlySet<ThreadId> threadIds,
+    public ValueTask<Dictionary<ThreadId, ThreadSummaryDto>> GetReadableAsync(
+        IReadOnlyCollection<ThreadId> threadIds,
         UserId actorId,
         CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ThreadSummaryDto>>([]);
+        ValueTask.FromResult<Dictionary<ThreadId, ThreadSummaryDto>>([]);
+
+    public ValueTask<Dictionary<ThreadId, ThreadTitle>> GetReadableTitlesAsync(
+        IReadOnlyCollection<ThreadId> threadIds,
+        UserId actorId,
+        CancellationToken cancellationToken) =>
+        ValueTask.FromResult<Dictionary<ThreadId, ThreadTitle>>([]);
+
+    public ValueTask<IReadOnlyCollection<ThreadId>> GetReadableIdsAsync(
+        IReadOnlyCollection<ThreadId> threadIds,
+        UserId actorId,
+        CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyCollection<ThreadId>>([]);
 }

@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using Microsoft.Extensions.Options;
 using Shared.Infrastructure.Options;
 
@@ -12,13 +11,13 @@ public sealed class KeycloakAdminTokenService : IDisposable
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            var token = await tokenService._tokenService.GetAccessTokenAsync(cancellationToken);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var authorization = await tokenService._tokenService.GetAuthorizationAsync(cancellationToken);
+            request.Headers.Authorization = authorization;
 
             var response = await base.SendAsync(request, cancellationToken);
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                tokenService._tokenService.InvalidateAccessToken(token);
+                tokenService._tokenService.InvalidateAuthorization(authorization);
             }
 
             return response;

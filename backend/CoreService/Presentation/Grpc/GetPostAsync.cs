@@ -1,8 +1,6 @@
-using CoreService.Application.Dtos;
 using CoreService.Application.UseCases;
 using CoreService.Infrastructure.Grpc.Contracts;
 using Grpc.Core;
-using Mapster;
 using Microsoft.AspNetCore.Authorization;
 using ProtoBuf.Grpc;
 using Shared.Presentation.Authorization;
@@ -17,18 +15,17 @@ public sealed partial class GrpcCoreService
         var cancellationToken = context.CancellationToken;
         var httpContext = context.ServerCallContext?.GetHttpContext() ?? throw new Exception("Internal server error");
 
-        var queriedBy = await ResolveActorAsync(request.RequestedBy, httpContext.RequestServices, cancellationToken);
-        var command = new GetPostQuery<PostDto>
+        var query = new GetPostQuery<GetPostResponse>
         {
             PostId = request.PostId,
-            QueriedBy = queriedBy
+            QueriedBy = ResolveActor(request.RequestedBy)
         };
 
-        var handler = httpContext.RequestServices.GetRequiredService<GetPostQueryHandler<PostDto>>();
-        var response = await handler.HandleAsync(command, cancellationToken);
+        var handler = httpContext.RequestServices.GetRequiredService<GetPostQueryHandler<GetPostResponse>>();
+        var response = await handler.HandleAsync(query, cancellationToken);
 
         return response.Match<GetPostResponse>(
-            value => value.Adapt<GetPostResponse>(),
+            post => post,
             error => throw error.GetRpcException(),
             error => throw error.GetRpcException()
         );

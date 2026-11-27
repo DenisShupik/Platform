@@ -11,8 +11,18 @@ public interface IThreadAccessReader
         UserId actorId,
         CancellationToken cancellationToken);
 
-    ValueTask<IReadOnlyList<ThreadSummaryDto>> GetReadableAsync(
-        IReadOnlySet<ThreadId> threadIds,
+    ValueTask<Dictionary<ThreadId, ThreadSummaryDto>> GetReadableAsync(
+        IReadOnlyCollection<ThreadId> threadIds,
+        UserId actorId,
+        CancellationToken cancellationToken);
+
+    ValueTask<Dictionary<ThreadId, ThreadTitle>> GetReadableTitlesAsync(
+        IReadOnlyCollection<ThreadId> threadIds,
+        UserId actorId,
+        CancellationToken cancellationToken);
+
+    ValueTask<IReadOnlyCollection<ThreadId>> GetReadableIdsAsync(
+        IReadOnlyCollection<ThreadId> threadIds,
         UserId actorId,
         CancellationToken cancellationToken);
 }

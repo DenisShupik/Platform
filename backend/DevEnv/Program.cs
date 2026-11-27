@@ -1,4 +1,3 @@
-using Aspire.Hosting.ApplicationModel;
 using DevEnv.Extensions;
 using DevEnv.Resources;
 using Microsoft.Extensions.Configuration;
@@ -135,6 +134,7 @@ if (!builder.Configuration.GetValue<bool>("DisableServices"))
 
     coreService
         .WithReference(userService)
+        .WithEnvironment("CoreServiceOptions__UserServiceGrpcAddress", userService.GetEndpoint("Grpc"))
         .WaitFor(userService);
 
     var fileService = builder.AddDotnetProject("file-service", "../FileService/FileService.csproj", static project =>
@@ -178,6 +178,10 @@ if (!builder.Configuration.GetValue<bool>("DisableServices"))
             .WaitFor(cache)
             .WithReference(coreService)
             .WaitFor(coreService)
+            .WithReference(userService)
+            .WaitFor(userService)
+            .WithEnvironment("NotificationServiceOptions__CoreServiceGrpcAddress", coreService.GetEndpoint("Grpc"))
+            .WithEnvironment("NotificationServiceOptions__UserServiceGrpcAddress", userService.GetEndpoint("Grpc"))
         ;
 
     var apiGateway = builder.AddDotnetProject("api-gateway", "../ApiGateway/ApiGateway.csproj", static project =>

@@ -27,13 +27,16 @@ public static partial class ServiceCollectionExtensions
         where TDbContext : DbContext
         where TDbOptions : class, IDbOptions
     {
-        services.AddDbContextPool<TDbContext>((provider, options) =>
+        services.TryAddKeyedSingleton<NpgsqlDataSource>(typeof(TDbContext), (provider, _) =>
         {
             var dbOptions = provider.GetRequiredService<IOptions<TDbOptions>>().Value;
             var connectionString = writeable ? dbOptions.WritableConnectionString : dbOptions.ReadonlyConnectionString;
-            var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
-            var dataSource = dataSourceBuilder.Build();
+            return NpgsqlDataSource.Create(connectionString);
+        });
 
+        services.AddDbContextPool<TDbContext>((provider, options) =>
+        {
+            var dataSource = provider.GetRequiredKeyedService<NpgsqlDataSource>(typeof(TDbContext));
             var loggerFactory = provider.GetRequiredService<ILoggerFactory>();
             var linqToDbRepositoryCallInterceptor = enableRepositoryCallDiagnostics
                 ? provider.GetRequiredService<LinqToDbRepositoryCallCommandInterceptor>()
@@ -50,7 +53,7 @@ public static partial class ServiceCollectionExtensions
                     builder.AddCustomOptions(dataOptions =>
                     {
                         var configuredOptions = dataOptions.UseConnectionFactory(
-                            PostgreSQLTools.GetDataProvider(PostgreSQLVersion.v18, connectionString),
+                            PostgreSQLTools.GetDataProvider(PostgreSQLVersion.v18),
                             _ => dataSource.CreateConnection());
 
                         return linqToDbRepositoryCallInterceptor is null

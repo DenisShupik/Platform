@@ -2,7 +2,6 @@ using CoreService.Application.Interfaces;
 using CoreService.Domain.ValueObjects;
 using CoreService.Infrastructure.Cache;
 using CoreService.Infrastructure.Clients;
-using CoreService.Infrastructure.Grpc.Contracts;
 using CoreService.Infrastructure.Markdown;
 using CoreService.Infrastructure.Options;
 using CoreService.Infrastructure.Persistence;
@@ -74,12 +73,7 @@ public static class DependencyInjection
             options.SetSkipDistributedCacheWrite(false, false);
         });
 
-        builder.Services.RegisterGrpcRuntimeTypeModel(model =>
-        {
-            model.MapCoreServiceTypes();
-            model.MapUserServiceTypes();
-            model.CompileInPlace();
-        });
+        builder.Services.RegisterGrpcRuntimeTypeModel();
         builder.Services.AddSingleton<ServiceTokenService>();
         builder.Services.AddTransient<ServiceTokenService.Handler>();
         var coreServiceOptions = builder.Configuration

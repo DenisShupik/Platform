@@ -31,21 +31,48 @@ public sealed class CoreThreadAccessReader(CoreServiceGrpcClient coreService) : 
         }
     }
 
-    public async ValueTask<IReadOnlyList<ThreadSummaryDto>> GetReadableAsync(
-        IReadOnlySet<ThreadId> threadIds,
+    public async ValueTask<Dictionary<ThreadId, ThreadSummaryDto>> GetReadableAsync(
+        IReadOnlyCollection<ThreadId> threadIds,
         UserId actorId,
         CancellationToken cancellationToken)
     {
         if (threadIds.Count == 0) return [];
 
-        var response = await coreService.GetThreadsAsync(new GetThreadsRequest
-        {
-            ThreadIds = new IdSet<ThreadId, Guid>(threadIds.ToHashSet()),
-            RequestedBy = new RequestedByActor { UserId = actorId }
-        }, cancellationToken);
-
-        return response.Threads.Select(Map).ToList();
+        var response = await coreService.GetThreadsAsync(CreateThreadsRequest(threadIds, actorId), cancellationToken);
+        return response.Threads.ToDictionary(static thread => thread.ThreadId, Map);
     }
+
+    public async ValueTask<Dictionary<ThreadId, ThreadTitle>> GetReadableTitlesAsync(
+        IReadOnlyCollection<ThreadId> threadIds,
+        UserId actorId,
+        CancellationToken cancellationToken)
+    {
+        if (threadIds.Count == 0) return [];
+
+        var response = await coreService.GetReadableThreadTitlesAsync(CreateThreadsRequest(threadIds, actorId),
+            cancellationToken);
+        return response.Threads.ToDictionary(static thread => thread.ThreadId, static thread => thread.Title);
+    }
+
+    public async ValueTask<IReadOnlyCollection<ThreadId>> GetReadableIdsAsync(
+        IReadOnlyCollection<ThreadId> threadIds,
+        UserId actorId,
+        CancellationToken cancellationToken)
+    {
+        if (threadIds.Count == 0) return [];
+
+        var response = await coreService.GetReadableThreadIdsAsync(CreateThreadsRequest(threadIds, actorId),
+            cancellationToken);
+        return response.ThreadIds;
+    }
+
+    private static GetThreadsRequest CreateThreadsRequest(
+        IReadOnlyCollection<ThreadId> threadIds,
+        UserId actorId) => new()
+        {
+            ThreadIds = new IdSet<ThreadId, Guid>(threadIds),
+            RequestedBy = new RequestedByActor { UserId = actorId }
+        };
 
     private static ThreadSummaryDto Map(GetThreadResponse thread) => new()
     {

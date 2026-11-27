@@ -1,5 +1,4 @@
 ﻿using CoreService.Infrastructure.Grpc.Client;
-using CoreService.Infrastructure.Grpc.Contracts;
 using DevEnv.Seeder.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,11 +34,7 @@ builder.Services.AddTransient<ServiceTokenService.Handler>();
 builder.Services.AddHttpClient<KeycloakAdminClient>()
     .AddHttpMessageHandler<KeycloakAdminTokenService.Handler>();
 
-builder.Services.RegisterGrpcRuntimeTypeModel(model =>
-{
-    model.MapCoreServiceTypes();
-    model.CompileInPlace();
-});
+builder.Services.RegisterGrpcRuntimeTypeModel();
 builder.Services.AddCoreServiceGrpcClient(coreServiceGrpcUri)
     .AddHttpMessageHandler<ServiceTokenService.Handler>();
 
