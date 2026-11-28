@@ -6,7 +6,6 @@ import {
 	getCategoryThreadsPaged,
 	getCategoriesThreadsCount,
 	getForum,
-	getThreadsPostsCount,
 	getThreadsPostsLatest,
 	getUsersBulk,
 	type PostDto,
@@ -14,8 +13,7 @@ import {
 	type ThreadDto,
 	type UserId,
 	type UserDto,
-	GetCategoryThreadsPagedQuerySortType,
-	type Count
+	GetCategoryThreadsPagedQuerySortType
 } from '$lib/utils/client'
 import { getPageFromUrl } from '$lib/utils/getPageFromUrl'
 import { createPagination, zeroCount } from '$lib/utils/value-object'
@@ -81,7 +79,6 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		| {
 				categoryThreads: ThreadDto[]
 				threadsPostsLatest: Map<ThreadId, PostDto | undefined>
-				threadsPostsCount: Map<ThreadId, Count | undefined>
 				users: Map<UserId, UserDto>
 		  }
 		| undefined
@@ -118,20 +115,6 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 			threadsPostsLatest = new Map()
 		}
 
-		let threadsPostsCount: Map<ThreadId, Count>
-		if (threadIds.length > 0) {
-			const response = await getThreadsPostsCount<true>(
-				withApiLocale({
-					path: { threadIds },
-					auth,
-					throwOnError: true
-				})
-			)
-			threadsPostsCount = getSuccessfulResultMap(response.data)
-		} else {
-			threadsPostsCount = new Map()
-		}
-
 		const userIds = new Set(categoryThreads.map((thread) => thread.createdBy))
 		threadsPostsLatest.values().forEach((post) => {
 			if (post != null) userIds.add(post.createdBy)
@@ -153,7 +136,6 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		categoryData = {
 			categoryThreads,
 			threadsPostsLatest,
-			threadsPostsCount,
 			users
 		}
 	}

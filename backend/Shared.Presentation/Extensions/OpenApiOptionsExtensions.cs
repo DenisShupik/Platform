@@ -11,7 +11,6 @@ public static class OpenApiOptionsExtensions
 
         options.AddSchemaTransformer<ErrorSchemaTransformer>();
         options.AddSchemaTransformer<RequiredSchemaTransformer>();
-        options.AddSchemaTransformer<ProblemDetailsSchemaTransformer>();
         options.AddSchemaTransformer<ValueObjectSchemaTransformer>();
         options.AddSchemaTransformer<CollectionSchemaTransformer>();
         options.AddSchemaTransformer<SortSchemaTransformer>();

@@ -1,6 +1,6 @@
 namespace Shared.Infrastructure.Persistence.Abstractions;
 
-public sealed class SqlKeyValue<TKey, TValue>
+public readonly struct SqlKeyValue<TKey, TValue>
 {
     public required TKey Key { get; init; }
     public required TValue Value { get; init; }

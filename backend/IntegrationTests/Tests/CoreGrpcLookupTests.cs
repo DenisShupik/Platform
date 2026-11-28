@@ -1,5 +1,7 @@
+using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using CoreService.Infrastructure.Grpc.Contracts;
+using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.Extensions.DependencyInjection;
 using ProtoBuf.Grpc.Client;
@@ -80,6 +82,24 @@ public sealed class CoreGrpcLookupTests
         await Assert.That(deniedIds.ThreadIds).IsEmpty();
         var deniedTitles = await client.GetReadableThreadTitlesAsync(deniedRequest, cancellationToken);
         await Assert.That(deniedTitles.Threads).IsEmpty();
+
+        var deniedError = await Assert.That(async () => await client.GetThreadAsync(new GetThreadRequest
+        {
+            ThreadId = threadId,
+            RequestedBy = deniedRequest.RequestedBy
+        }, cancellationToken)).Throws<RpcException>();
+        await Assert.That(deniedError?.StatusCode).IsEqualTo(StatusCode.PermissionDenied);
+        await Assert.That(deniedError?.Status.Detail).IsEqualTo("Permission denied");
+        await Assert.That(deniedError?.Trailers.GetValue("error-type")).IsEqualTo(nameof(PermissionDeniedError));
+
+        var missingError = await Assert.That(async () => await client.GetThreadAsync(new GetThreadRequest
+        {
+            ThreadId = missingThreadId,
+            RequestedBy = requestedBy
+        }, cancellationToken)).Throws<RpcException>();
+        await Assert.That(missingError?.StatusCode).IsEqualTo(StatusCode.NotFound);
+        await Assert.That(missingError?.Status.Detail).IsEqualTo("Thread not found");
+        await Assert.That(missingError?.Trailers.GetValue("error-type")).IsEqualTo(nameof(ThreadNotFoundError));
 
         var empty = await client.GetThreadsAsync(new GetThreadsRequest
         {

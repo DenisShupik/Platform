@@ -72,7 +72,7 @@
 
 	const canRequestApproval = $derived(
 		threadState == ThreadState.DRAFT &&
-			data.postCount > 0 &&
+			data.thread.postCount > 0 &&
 			$session.data?.user !== undefined &&
 			data.thread.createdBy === $session.data?.user.userId
 	)
@@ -182,7 +182,11 @@
 
 	<div class="grid grid-cols-3 items-center">
 		<div></div>
-		<Paginator currentPage={data.currentPage} perPage={data.perPage} totalCount={data.postCount} />
+		<Paginator
+			currentPage={data.currentPage}
+			perPage={data.perPage}
+			totalCount={data.thread.postCount}
+		/>
 		<div class="grid grid-flow-col justify-end gap-x-2">
 			{#if canRequestApproval}
 				<Button

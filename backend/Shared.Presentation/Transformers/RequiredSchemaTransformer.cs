@@ -18,7 +18,7 @@ public sealed class RequiredSchemaTransformer : IOpenApiSchemaTransformer
 
         foreach (var jsonProperty in context.JsonTypeInfo.Properties)
         {
-            if (jsonProperty.AttributeProvider is not PropertyInfo property) continue;
+            if (jsonProperty.IsExtensionData || jsonProperty.AttributeProvider is not PropertyInfo property) continue;
 
             var requirement = RequirementCache.GetOrAdd(property, GetPropertyRequirement);
             if (requirement == PropertyRequirement.Optional) continue;
@@ -53,19 +53,19 @@ public sealed class RequiredSchemaTransformer : IOpenApiSchemaTransformer
         switch (schema)
         {
             case OpenApiSchema concreteSchema:
-            {
-                var localSchema = (OpenApiSchema)concreteSchema.CreateShallowCopy();
-                localSchema.ReadOnly = true;
-                if (localSchema.Type is not null)
-                    localSchema.Type &= ~JsonSchemaType.Null;
-                return localSchema;
-            }
+                {
+                    var localSchema = (OpenApiSchema)concreteSchema.CreateShallowCopy();
+                    localSchema.ReadOnly = true;
+                    if (localSchema.Type is not null)
+                        localSchema.Type &= ~JsonSchemaType.Null;
+                    return localSchema;
+                }
             case OpenApiSchemaReference referenceSchema:
-            {
-                var localReference = (OpenApiSchemaReference)referenceSchema.CreateShallowCopy();
-                localReference.ReadOnly = true;
-                return localReference;
-            }
+                {
+                    var localReference = (OpenApiSchemaReference)referenceSchema.CreateShallowCopy();
+                    localReference.ReadOnly = true;
+                    return localReference;
+                }
             default:
                 throw new OpenApiException($"Schema type {schema.GetType().FullName} cannot be marked read-only");
         }

@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using CoreService.Domain.ValueObjects;
 using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Presentation.Convertors;
@@ -111,6 +112,37 @@ public sealed class ResultTests
         await Assert.That(singleFailure.TryGet<FirstError>(out _)).IsTrue();
         await Assert.That(restoredFailure.TryGetFailure(out var failure)).IsTrue();
         await Assert.That(failure.TryGet<SeventhError>(out _)).IsTrue();
+    }
+
+    [Test]
+    public async Task GeneratedResultJsonConverter_ReadsEscapedErrorDiscriminator()
+    {
+        const string json = """{"error":{"$type":"\u0053econdError"}}""";
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web).ApplyApiContractOptions();
+
+        var result = JsonSerializer.Deserialize<Result<string, FirstError, SecondError>>(json, options);
+
+        await Assert.That(result.TryGetFailure(out var failure)).IsTrue();
+        await Assert.That(failure.TryGet<SecondError>(out _)).IsTrue();
+    }
+
+    [Test]
+    public async Task ResultJsonDictionary_WritesCanonicalGuidAndReadsBracedGuid()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web).ApplyApiContractOptions();
+        var threadId = ThreadId.From(Guid.CreateVersion7());
+        var batch = new Dictionary<ThreadId, Result<int, FirstError>> { [threadId] = 42 };
+        var expected = JsonSerializer.Serialize(
+            new Dictionary<Guid, Result<int, FirstError>> { [threadId.Value] = 42 }, options);
+
+        var json = JsonSerializer.Serialize(batch, options);
+        var bracedKeyJson = json.Replace(threadId.Value.ToString("D"), threadId.Value.ToString("B"),
+            StringComparison.Ordinal);
+        var restored = JsonSerializer.Deserialize<Dictionary<ThreadId, Result<int, FirstError>>>(bracedKeyJson, options);
+
+        await Assert.That(json).IsEqualTo(expected);
+        await Assert.That(restored![threadId].TryGetValue(out var value)).IsTrue();
+        await Assert.That(value).IsEqualTo(42);
     }
 
     private sealed record FirstError : Error;

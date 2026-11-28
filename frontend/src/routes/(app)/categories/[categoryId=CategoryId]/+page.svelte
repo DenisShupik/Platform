@@ -4,7 +4,6 @@
 	import { Button } from '$lib/components/ui/button'
 	import IconTextPlus from '~icons/tabler/text-plus'
 	import type { PageProps } from './$types'
-	import { zeroCount } from '$lib/utils/value-object'
 	import { PUBLIC_APP_NAME } from '$app/env/public'
 	import { resolve } from '$app/paths'
 	import * as m from '$lib/paraglide/messages'
@@ -63,7 +62,6 @@
 			{#each data.categoryData.categoryThreads as thread (thread.threadId)}
 				<ThreadView
 					{thread}
-					postCount={data.categoryData.threadsPostsCount.get(thread.threadId) ?? zeroCount}
 					latestPost={data.categoryData.threadsPostsLatest.get(thread.threadId)}
 					users={data.categoryData.users}
 				/>

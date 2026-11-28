@@ -15,6 +15,7 @@ internal static class ResultJsonSyntaxFactory
     public static CompilationUnitSyntax CreateFactory(int maximumErrorCount) =>
         CreateCompilationUnit(
             CreatePropertyNamesDeclaration(),
+            CreateErrorNameCacheDeclaration(),
             CreateFactoryDeclaration(maximumErrorCount));
 
     public static CompilationUnitSyntax CreateConverter(int errorCount) =>
@@ -53,6 +54,23 @@ internal static class ResultJsonSyntaxFactory
                 Token(SyntaxKind.InternalKeyword),
                 Token(SyntaxKind.StaticKeyword),
                 Token(SyntaxKind.ReadOnlyKeyword));
+
+    private static ClassDeclarationSyntax CreateErrorNameCacheDeclaration()
+    {
+        var errorName = Member(TypeOfExpression(IdentifierName("TError")), "Name");
+        var encodeName = Invoke(Member(Member(ParseName("System.Text.Encoding"), "UTF8"), "GetBytes"),
+            Argument(errorName));
+
+        return ClassDeclaration("ResultJsonErrorName")
+            .AddModifiers(Token(SyntaxKind.InternalKeyword), Token(SyntaxKind.StaticKeyword))
+            .AddTypeParameterListParameters(TypeParameter("TError"))
+            .AddConstraintClauses(TypeParameterConstraintClause("TError")
+                .AddConstraints(TypeConstraint(IdentifierName("Error"))))
+            .AddMembers(FieldDeclaration(VariableDeclaration(ParseTypeName("byte[]"))
+                    .AddVariables(VariableDeclarator("Utf8").WithInitializer(EqualsValueClause(encodeName))))
+                .AddModifiers(Token(SyntaxKind.InternalKeyword), Token(SyntaxKind.StaticKeyword),
+                    Token(SyntaxKind.ReadOnlyKeyword)));
+    }
 
     private static ClassDeclarationSyntax CreateFactoryDeclaration(int maximumErrorCount) =>
         ClassDeclaration("ResultJsonConverterFactory")
@@ -370,8 +388,9 @@ internal static class ResultJsonSyntaxFactory
                             ErrorType(index),
                             "checkpointReader"),
                         ThrowExpression(NewJsonException("Result error cannot be null."))))));
+            var errorName = GenericName("ResultJsonErrorName").AddTypeArgumentListArguments(ErrorType(index));
             discriminator = IfStatement(
-                    ReaderValueEquals(Member(TypeOfExpression(ErrorType(index)), "Name")),
+                    ReaderValueEquals(Member(errorName, "Utf8")),
                     readError)
                 .WithElse(ElseClause(discriminator));
         }

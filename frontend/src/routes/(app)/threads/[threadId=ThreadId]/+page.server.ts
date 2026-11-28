@@ -7,7 +7,6 @@ import {
 	getThreadPostsPaged,
 	getThread,
 	getBookmarkedPostIdsBulk,
-	getThreadsPostsCount,
 	getUsersBulk,
 	type ThreadId,
 	type UserDto,
@@ -24,8 +23,8 @@ import { valibot } from 'sveltekit-superforms/adapters/valibot'
 import type { Actions, PageServerLoad } from './$types'
 import { createPostSchema } from './utils'
 import { error, redirect } from '@sveltejs/kit'
-import { createPagination, parsePostContent, parsePostId, zeroCount } from '$lib/utils/value-object'
-import { getResultValue, getSuccessfulResultMap } from '$lib/utils/result'
+import { createPagination, parsePostContent, parsePostId } from '$lib/utils/value-object'
+import { getSuccessfulResultMap } from '$lib/utils/result'
 import { renderPosts, type RenderedPost } from '$lib/server/render-posts'
 import { getLocale } from '$lib/paraglide/runtime'
 import { resolve } from '$app/paths'
@@ -81,19 +80,6 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 			).data
 		: noThreadAllowedActions
 
-	const postCount =
-		getResultValue(
-			(
-				await getThreadsPostsCount<true>(
-					withApiLocale({
-						path: { threadIds: [threadId] },
-						auth,
-						throwOnError: true
-					})
-				)
-			).data[threadId]
-		) ?? zeroCount
-
 	let currentPage = getPageFromUrl(url)
 	const postId = parsePostId(url.searchParams.get('post'))
 	if (postId !== undefined) {
@@ -115,7 +101,7 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		  }
 		| undefined
 
-	if (postCount !== 0) {
+	if (thread.postCount !== 0) {
 		const pagination = createPagination(currentPage, perPage)
 		const posts = (
 			await getThreadPostsPaged<true>(
@@ -180,7 +166,6 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		forum,
 		currentPage,
 		perPage,
-		postCount,
 		threadData,
 		isSubscribed,
 		form

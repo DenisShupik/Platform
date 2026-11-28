@@ -3,6 +3,7 @@ using CoreService.Infrastructure.Grpc.Contracts;
 using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using ProtoBuf.Grpc;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Presentation.Authorization;
 
 namespace CoreService.Presentation.Grpc;
@@ -24,10 +25,8 @@ public sealed partial class GrpcCoreService
         var handler = httpContext.RequestServices.GetRequiredService<GetPostQueryHandler<GetPostResponse>>();
         var response = await handler.HandleAsync(query, cancellationToken);
 
-        return response.Match<GetPostResponse>(
-            post => post,
-            error => throw error.GetRpcException(),
-            error => throw error.GetRpcException()
-        );
+        if (response.TryGetValue(out var post, out var failure)) return post;
+        if (failure.TryGet<Error>(out var error)) throw GrpcErrorHelper.GetRpcException(error);
+        throw new InvalidOperationException("A failed result does not contain an error.");
     }
 }

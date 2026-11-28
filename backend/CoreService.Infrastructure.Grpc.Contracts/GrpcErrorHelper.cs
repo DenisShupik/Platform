@@ -1,47 +1,27 @@
 using CoreService.Domain.Errors;
 using Grpc.Core;
+using Shared.Domain.Abstractions.Errors;
 
 namespace CoreService.Infrastructure.Grpc.Contracts;
 
 public static class GrpcErrorHelper
 {
-    public static RpcException GetRpcException(this ThreadNotFoundError error)
+    public static RpcException GetRpcException(Error error)
     {
-        var metadata = new Metadata
+        ArgumentNullException.ThrowIfNull(error);
+        var (statusCode, detail, errorType) = error switch
         {
-            { "error-type", nameof(ThreadNotFoundError) }
+            ThreadNotFoundError => (StatusCode.NotFound, "Thread not found", nameof(ThreadNotFoundError)),
+            PostNotFoundError => (StatusCode.NotFound, "Post not found", nameof(PostNotFoundError)),
+            NonThreadOwnerError => (StatusCode.PermissionDenied, "Non thread owner", nameof(NonThreadOwnerError)),
+            PermissionDeniedError => (StatusCode.PermissionDenied, "Permission denied", nameof(PermissionDeniedError)),
+            _ => throw new InvalidOperationException($"No gRPC status is defined for {error.Type}.")
         };
 
-        return new RpcException(new Status(StatusCode.NotFound, "Thread not found"), metadata);
-    }
-
-    public static RpcException GetRpcException(this NonThreadOwnerError error)
-    {
         var metadata = new Metadata
         {
-            { "error-type", nameof(NonThreadOwnerError) }
+            { "error-type", errorType }
         };
-
-        return new RpcException(new Status(StatusCode.PermissionDenied, "Non thread owner"), metadata);
-    }
-
-    public static RpcException GetRpcException(this PostNotFoundError error)
-    {
-        var metadata = new Metadata
-        {
-            { "error-type", nameof(PostNotFoundError) }
-        };
-
-        return new RpcException(new Status(StatusCode.NotFound, "Post not found"), metadata);
-    }
-
-    public static RpcException GetRpcException(this PermissionDeniedError error)
-    {
-        var metadata = new Metadata
-        {
-            { "error-type", nameof(PermissionDeniedError) },
-        };
-
-        return new RpcException(new Status(StatusCode.PermissionDenied, "Permission denied"), metadata);
+        return new RpcException(new Status(statusCode, detail), metadata);
     }
 }

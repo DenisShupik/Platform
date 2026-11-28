@@ -14,7 +14,7 @@ namespace Shared.Presentation.Transformers;
 /// </summary>
 public sealed class DiscriminatedErrorResponseOperationTransformer : IOpenApiOperationTransformer
 {
-    public async Task TransformAsync(
+    public Task TransformAsync(
         OpenApiOperation operation,
         OpenApiOperationTransformerContext context,
         CancellationToken cancellationToken)
@@ -29,28 +29,27 @@ public sealed class DiscriminatedErrorResponseOperationTransformer : IOpenApiOpe
 
         foreach (var group in errorGroups)
         {
-            var errorTypes = group
-                .Select(static metadata => metadata.Type!)
+            var errorCount = group
+                .Select(static metadata => metadata.Type)
                 .Distinct()
-                .ToArray();
-            if (errorTypes.Length < 2) continue;
+                .Count();
+            if (errorCount < 2) continue;
 
             var statusCode = group.Key.ToString(CultureInfo.InvariantCulture);
             if (operation.Responses?.TryGetValue(statusCode, out var response) != true ||
                 response is not OpenApiResponse { Content: not null } concreteResponse ||
                 !concreteResponse.Content.TryGetValue("application/json", out var mediaType) ||
-                mediaType is not OpenApiMediaType concreteMediaType)
+                mediaType is not OpenApiMediaType { Schema: OpenApiSchema { AnyOf: not null } schema } concreteMediaType ||
+                schema.AnyOf.Count != errorCount)
                 continue;
-
-            var schemas = new List<IOpenApiSchema>(errorTypes.Length);
-            foreach (var errorType in errorTypes)
-                schemas.Add(await context.GetOrCreateSchemaAsync(errorType, null, cancellationToken));
 
             concreteMediaType.Schema = new OpenApiSchema
             {
-                OneOf = schemas,
+                OneOf = schema.AnyOf,
                 Discriminator = new OpenApiDiscriminator { PropertyName = "$type" }
             };
         }
+
+        return Task.CompletedTask;
     }
 }

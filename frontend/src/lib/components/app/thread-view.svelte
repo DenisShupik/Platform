@@ -4,17 +4,15 @@
 	import { PostStat, LatestPostView } from '$lib/components/app'
 	import { PUBLIC_AVATAR_URL } from '$app/env/public'
 	import IconClockFilled from '~icons/tabler/clock-filled'
-	import type { Count, PostDto, ThreadDto, UserDto, UserId } from '$lib/utils/client'
+	import type { PostDto, ThreadDto, UserDto, UserId } from '$lib/utils/client'
 	import { resolve } from '$app/paths'
 
 	let {
 		thread,
-		postCount,
 		latestPost,
 		users
 	}: {
 		thread: ThreadDto
-		postCount: Count
 		latestPost: PostDto | undefined
 		users: Map<UserId, UserDto>
 	} = $props()
@@ -53,7 +51,7 @@
 			</p>
 		{/if}
 	</td>
-	<td class="hidden border md:table-cell"><PostStat count={postCount} class="mx-auto" /></td>
+	<td class="hidden border md:table-cell"><PostStat count={thread.postCount} class="mx-auto" /></td>
 	<td class="hidden border border-r-0 text-right md:table-cell">
 		<LatestPostView post={latestPost} author={latestPostAuthor} />
 	</td>

@@ -29,7 +29,7 @@ var infrastructureDirectory = Path.GetFullPath(infrastructurePath!, builder.AppH
 
 var dbServer = builder
         .AddPostgres("db-server", username, password, port: 5432)
-        .WithImageTag("19rc1")
+        .WithImageTag("19.0")
         .WithEnvironment("POSTGRES_DB", "postgres")
         .WithContainerFiles("/docker-entrypoint-initdb.d", [
             new ContainerFile
@@ -44,12 +44,12 @@ var db = dbServer.AddDatabase("db", "platform_db");
 
 var cache = builder
         .AddValkey("cache", 6379, password)
-        .WithImageTag("9.1.3")
+        .WithImageTag("9.2.1")
     ;
 
 var broker = builder
         .AddRabbitMQ("broker", username, password, 5672)
-        .WithImageTag("4.4.0")
+        .WithImageTag("4.4.1")
         .WithManagementPlugin(15672)
     ;
 

@@ -44,5 +44,26 @@ public sealed class NotificationOpenApiTests
                 .GetProperty("description")
                 .GetString())
             .IsEqualTo("Whether the user is subscribed to the thread");
+
+        foreach (var schemaName in new[] { "ApiProblemDetails", "ApiValidationProblemDetails" })
+        {
+            var problemSchema = schemas.GetProperty(schemaName);
+            await Assert.That(problemSchema.GetProperty("properties").TryGetProperty("extensions", out _)).IsFalse();
+            await Assert.That(problemSchema.GetProperty("required").EnumerateArray()
+                .Any(property => property.GetString() == "extensions")).IsFalse();
+        }
+
+        var unauthorizedSchema = paths.GetProperty("/api/me/notifications/count")
+            .GetProperty("get")
+            .GetProperty("responses")
+            .GetProperty("401")
+            .GetProperty("content")
+            .GetProperty("application/json")
+            .GetProperty("schema");
+        await Assert.That(unauthorizedSchema.GetProperty("discriminator").GetProperty("propertyName").GetString())
+            .IsEqualTo("$type");
+        await Assert.That(unauthorizedSchema.GetProperty("oneOf").EnumerateArray()
+                .Select(schema => schema.GetProperty("$ref").GetString()!).ToArray())
+            .IsEquivalentTo(["#/components/schemas/AuthenticationRequiredError", "#/components/schemas/ClaimNotFoundError"]);
     }
 }
