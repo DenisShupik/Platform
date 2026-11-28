@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Errors;
 using Shared.Domain.Helpers;
 using Shared.Presentation.Errors;
@@ -55,7 +56,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
             case SecurityTokenExpiredException:
                 httpContext.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                await httpContext.Response.WriteAsJsonAsync(new TokenExpiredError(), cancellationToken);
+                await httpContext.Response.WriteAsJsonAsync(TokenExpiredError.Instance, cancellationToken);
                 return true;
 
             case FluentValidation.ValidationException validationException:

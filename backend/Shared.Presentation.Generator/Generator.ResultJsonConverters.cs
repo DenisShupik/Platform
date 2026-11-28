@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -25,6 +24,10 @@ public sealed partial class Generator
         context.RegisterSourceOutput(targets, static (sourceContext, requests) =>
         {
             if (requests.IsDefaultOrEmpty) return;
+
+            using var template = typeof(Generator).Assembly.GetManifestResourceStream("ResultJsonConverterBase.cs")
+                ?? throw new InvalidOperationException("Missing Result JSON converter template.");
+            sourceContext.AddSource("ResultJsonConverterBase.g.cs", SourceText.From(template, Encoding.UTF8));
 
             AddResultJsonSource(
                 sourceContext,

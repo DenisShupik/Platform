@@ -3,6 +3,7 @@ using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using LinqToDB.EntityFrameworkCore;
 using Shared.Application.Enums;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Infrastructure.Extensions;
 using Thread = CoreService.Domain.Entities.Thread;
@@ -26,9 +27,7 @@ public sealed class ThreadWriteWriteRepository : IThreadWriteRepository
             .WithLockLinq2Db(lockMode)
             .FirstOrDefaultAsyncLinqToDB(cancellationToken);
 
-        if (thread == null) return new ThreadNotFoundError();
-
-        return thread;
+        return thread.ToResult(ThreadNotFoundError.Instance);
     }
 
     public void Add(Thread thread)

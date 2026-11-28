@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Application.Dtos;
 using CoreService.Application.Interfaces;
 using CoreService.Application.UseCases;
@@ -14,6 +13,8 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using NpgsqlTypes;
 using Shared.Application.Enums;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
 namespace CoreService.Infrastructure.Persistence.Repositories;
@@ -36,7 +37,7 @@ public sealed class SearchReadRepository : ISearchReadRepository
         CancellationToken cancellationToken)
     {
         var cursor = SearchCursorPayload.Decode(query.Cursor, query, _cursorProtector);
-        if (query.Cursor is not null && cursor is null) return new InvalidSearchCursorError();
+        if (query.Cursor is not null && cursor is null) return InvalidSearchCursorError.Instance;
 
         await using var dataContext = _dbContext.CreateLinqToDBContext();
         var term = query.Term.Value;

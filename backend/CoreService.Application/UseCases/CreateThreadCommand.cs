@@ -1,9 +1,10 @@
 using System.Data;
 using CoreService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 using Thread = CoreService.Domain.Entities.Thread;
@@ -53,7 +54,7 @@ public sealed class
         var categoryResult =
             await _categoryWriteRepository.GetAsync(command.CategoryId, cancellationToken);
 
-        if (!categoryResult.TryGetValue(out var category, out var error)) return error;
+        if (!categoryResult.TryGetValueOrError(out var category, out var error)) return error;
 
         var scope = AuthorizationScope.Category(category.ForumId, category.CategoryId);
         if (await _sanctions.IsParticipationRestrictedAsync(
@@ -61,7 +62,7 @@ public sealed class
                 scope,
                 command.CreatedAt,
                 cancellationToken))
-            return new PermissionDeniedError();
+            return PermissionDeniedError.Instance;
 
         var thread = category.AddThread(command.Title, command.RequestedBy.UserId, command.CreatedAt);
 

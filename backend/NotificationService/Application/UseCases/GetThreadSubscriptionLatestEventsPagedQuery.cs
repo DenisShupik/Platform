@@ -54,7 +54,7 @@ public sealed class GetThreadSubscriptionLatestEventsPagedQueryHandler<T> : IQue
             query.RequestedBy,
             ThreadSubscriptionPolicy.Read,
             query.UserId);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var threadIds = await _repository.GetAllSubscribedThreadIdsAsync(query.UserId, cancellationToken);
         var readableThreadIds = await _threadAccessReader.GetReadableIdsAsync(

@@ -1,12 +1,16 @@
 using System.Linq.Expressions;
 using LinqToDB;
 using LinqToDB.DataProvider.PostgreSQL;
+using LinqToDB.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Shared.Application.Enums;
 using Shared.Application.Interfaces;
 using Shared.Domain.Abstractions;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.Interfaces;
 using Shared.Infrastructure.Persistence;
+using Shared.Infrastructure.Persistence.Abstractions;
 
 namespace Shared.Infrastructure.Extensions;
 
@@ -15,6 +19,22 @@ public static class QueryableExtensions
     private sealed class ScalarResult<T>
     {
         public required T Value { get; init; }
+    }
+
+    public static IQueryable<SqlRow<T>> WithRowPresence<T>(this IQueryable<T> source) =>
+        source.Select(value => new SqlRow<T> { Exists = true, Value = value });
+
+    public static async Task<Dictionary<TKey, Result<TValue, TError>>> ToResultDictionaryAsync<TKey, TValue, TError>(
+        this IQueryable<SqlLookupRow<TKey, TValue>> source, int count, Func<TKey, TError> missing,
+        CancellationToken cancellationToken)
+        where TKey : notnull
+        where TValue : notnull
+        where TError : Error
+    {
+        var results = new Dictionary<TKey, Result<TValue, TError>>(count);
+        await source.ForEachAsyncLinqToDB(row =>
+            results.Add(row.Key, row.Exists ? row.Value : missing(row.Key)), cancellationToken);
+        return results;
     }
 
     public static IQueryable<T> WithLockLinq2Db<T>(this IQueryable<T> queryable, LockMode lockMode) where T : notnull

@@ -1,9 +1,9 @@
 using NotificationService.Application.Authorization;
 using NotificationService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
 using NotificationService.Domain.Entities;
 using NotificationService.Domain.Errors;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 
@@ -49,7 +49,7 @@ public sealed class GetThreadSubscriptionStatusQueryHandler : IQueryHandler<
             query.RequestedBy,
             ThreadSubscriptionPolicy.Read,
             query.UserId);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var isSubscribed = await _threadSubscriptionReadRepository.ExistsAsync(
             query.UserId,

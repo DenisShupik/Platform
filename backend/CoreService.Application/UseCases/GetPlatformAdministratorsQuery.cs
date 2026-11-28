@@ -32,7 +32,7 @@ public sealed class GetPlatformAdministratorsQueryHandler(
             AuthorizationScope.Platform,
             query.EvaluatedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         return (await grants.GetActivePlatformAdministratorAppointmentsAsync(
             query.EvaluatedAt,

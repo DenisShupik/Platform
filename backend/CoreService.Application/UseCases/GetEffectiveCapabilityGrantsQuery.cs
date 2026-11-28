@@ -53,7 +53,7 @@ public sealed class GetEffectiveCapabilityGrantsQueryHandler(
             scope,
             query.EvaluatedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         return (await grants.GetEffectiveGrantsAsync(
             query.UserId,

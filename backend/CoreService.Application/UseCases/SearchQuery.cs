@@ -1,11 +1,12 @@
 using CoreService.Application.Dtos;
 using CoreService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Abstractions;
 using Shared.Application.Interfaces;
 using Shared.Application.ValueObjects;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
 namespace CoreService.Application.UseCases;
@@ -44,7 +45,7 @@ public sealed class SearchQueryHandler : IQueryHandler<
         if (query.Cursor is not null && query.Offset != PaginationOffset.Default)
         {
             return Task.FromResult<Result<SearchResultsDto, InvalidSearchCursorError, InvalidSearchPaginationError>>(
-                new InvalidSearchPaginationError());
+                InvalidSearchPaginationError.Instance);
         }
 
         return _repository.SearchAsync(query, cancellationToken);

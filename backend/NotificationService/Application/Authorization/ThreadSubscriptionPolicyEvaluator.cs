@@ -1,5 +1,6 @@
 using NotificationService.Application.Interfaces;
 using NotificationService.Domain.Errors;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
@@ -14,9 +15,8 @@ public sealed class ThreadSubscriptionPolicyEvaluator : IThreadSubscriptionPolic
     {
         return policy switch
         {
-            ThreadSubscriptionPolicy.Read or ThreadSubscriptionPolicy.Manage
-                when actor.UserId == subscriptionOwnerId => SuccessOr.Success,
-            ThreadSubscriptionPolicy.Read or ThreadSubscriptionPolicy.Manage => new PermissionDeniedError(),
+            ThreadSubscriptionPolicy.Read or ThreadSubscriptionPolicy.Manage =>
+                actor.UserId == subscriptionOwnerId ? SuccessOr.Success : PermissionDeniedError.Instance,
             _ => throw new ArgumentOutOfRangeException(nameof(policy), policy, null)
         };
     }

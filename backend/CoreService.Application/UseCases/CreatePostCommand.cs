@@ -1,12 +1,13 @@
 ﻿using System.Data;
 using CoreService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Domain.Entities;
 using CoreService.Domain.Errors;
 using CoreService.Domain.Events;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Enums;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 
@@ -57,7 +58,7 @@ public sealed class CreatePostCommandHandler : ICommandHandler<CreatePostCommand
     {
         var processedContentOrError = _postContentProcessor.Process(command.Content);
 
-        if (!processedContentOrError.TryGetValue(out var processedContent, out var contentError))
+        if (!processedContentOrError.TryGetValueOrError(out var processedContent, out var contentError))
             return contentError;
 
         await using var transaction =
@@ -65,14 +66,14 @@ public sealed class CreatePostCommandHandler : ICommandHandler<CreatePostCommand
 
         var threadOrError =
             await _threadWriteRepository.GetOneAsync(command.ThreadId, LockMode.ForUpdate, cancellationToken);
-        if (!threadOrError.TryGetValue(out var thread, out var errors1)) return errors1;
+        if (!threadOrError.TryGetValueOrError(out var thread, out var threadError)) return threadError;
 
         if (await _sanctions.IsThreadParticipationRestrictedAsync(
                 command.RequestedBy.UserId,
                 command.ThreadId,
                 command.CreatedAt,
                 cancellationToken))
-            return new PermissionDeniedError();
+            return PermissionDeniedError.Instance;
 
         var postOrError = thread.AddPost(processedContent.Content, command.RequestedBy.UserId, command.CreatedAt);
         if (!postOrError.TryGetValue(out var post, out var postFailure)) return postFailure;

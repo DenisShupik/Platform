@@ -1,11 +1,11 @@
 using System.Data;
 using CoreService.Application.Authorization;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Application.Interfaces;
 using CoreService.Domain.Entities;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 
@@ -46,7 +46,7 @@ public sealed class CreateForumCommandHandler : ICommandHandler<CreateForumComma
             AuthorizationScope.Platform,
             command.CreatedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         await using var transaction =
             await _unitOfWork.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);

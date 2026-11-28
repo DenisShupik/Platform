@@ -1,11 +1,12 @@
 using NotificationService.Application.Authorization;
 using NotificationService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
 using NotificationService.Domain.Entities;
 using NotificationService.Domain.Enums;
 using NotificationService.Domain.Errors;
 using Shared.Application.Interfaces;
 using Shared.Domain.Abstractions;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 using CoreThreadNotFoundError = CoreService.Domain.Errors.ThreadNotFoundError;
@@ -51,19 +52,19 @@ public sealed class
             command.RequestedBy,
             ThreadSubscriptionPolicy.Manage,
             command.UserId);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var actorId = command.UserId == command.RequestedBy.UserId
             ? command.RequestedBy.UserId
             : command.UserId;
         if (!await _threadAccessReader.CanReadAsync(command.ThreadId, actorId, cancellationToken))
-            return new CoreThreadNotFoundError();
+            return CoreThreadNotFoundError.Instance;
 
         var addResult = await _threadSubscriptionWriteRepository.ExecuteAddAsync(
             new ThreadSubscription(command.UserId, command.ThreadId, command.Channels),
             cancellationToken);
 
-        if (addResult.TryGetFailure(out var failure)) return failure;
+        if (addResult.TryGetError(out var subscriptionError)) return subscriptionError;
 
         return SuccessOr.Success;
     }

@@ -40,7 +40,7 @@ public sealed class RevokeForumSanctionCommandHandler(
             sanction.GetScope(),
             command.RevokedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         sanction.Revoke(command.RequestedBy.UserId, command.RevokedAt);
         await unitOfWork.CommitAsync(cancellationToken);

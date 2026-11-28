@@ -4,7 +4,6 @@ using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using ProtoBuf.Grpc;
 using Shared.Presentation.Authorization;
-using Shared.Domain.Errors;
 using UserService.Infrastructure.Grpc.Contracts;
 
 namespace CoreService.Presentation.Grpc;
@@ -29,8 +28,7 @@ public sealed partial class GrpcCoreService
                 BootstrappedAt = DateTime.UtcNow
             },
             cancellationToken);
-        if (result.TryGetFailure(out var failure) &&
-            failure.TryGet<UserNotFoundError>(out var userNotFound))
+        if (result.TryGetError(out var userNotFound))
             throw userNotFound.GetRpcException();
 
         return new GrantInitialPlatformAdministratorCapabilitiesResponse();

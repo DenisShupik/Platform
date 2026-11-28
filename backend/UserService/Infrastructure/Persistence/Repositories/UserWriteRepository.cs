@@ -1,4 +1,5 @@
 using LinqToDB.EntityFrameworkCore;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.Errors;
 using Shared.Domain.ValueObjects;
@@ -25,8 +26,6 @@ public sealed class UserWriteRepository : IUserWriteRepository
             .Where(x => x.UserId == userId)
             .FirstOrDefaultAsyncEF(cancellationToken);
 
-        if (projection == null) return new UserNotFoundError();
-
-        return projection;
+        return projection.ToResult(UserNotFoundError.Instance);
     }
 }

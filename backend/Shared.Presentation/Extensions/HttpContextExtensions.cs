@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Errors;
 using Shared.Domain.Helpers;
 using Shared.Domain.Interfaces;
@@ -362,7 +363,7 @@ public static class HttpContextExtensions
     public static ActorContext GetRequiredActor(this HttpContext context)
     {
         var user = context.User;
-        if (user.Identity?.IsAuthenticated != true) throw new UnauthorizedException(new AuthenticationRequiredError());
+        if (user.Identity?.IsAuthenticated != true) throw new UnauthorizedException(AuthenticationRequiredError.Instance);
         return GetActor(user);
     }
 
@@ -384,7 +385,7 @@ public static class HttpContextExtensions
     {
         var user = context.User;
         if (user.Identity?.IsAuthenticated != true)
-            throw new UnauthorizedException(new AuthenticationRequiredError());
+            throw new UnauthorizedException(AuthenticationRequiredError.Instance);
 
         var subClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (subClaim == null)

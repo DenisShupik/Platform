@@ -1199,20 +1199,43 @@ public sealed partial class Generator
             return true;
         }
 
+        var isGeneratedResult = domainResult.ContainingNamespace.ToDisplayString() == ResultNamespace &&
+                                domainResult.Name is "Result" or "SuccessOr";
+        var hasSingleErrorAccessor = isGeneratedResult && errorTypes.Count == 1;
         var statements = new StringBuilder();
         if (isSuccessOr)
         {
-            statements.AppendLine("        if (!result.TryGetFailure(out var failure))")
+            statements.AppendLine(hasSingleErrorAccessor
+                    ? "        if (!result.TryGetError(out var error))"
+                    : "        if (!result.TryGetFailure(out var failure))")
                 .Append("            return ")
                 .Append(branches[0].CreateExpression("result"))
                 .AppendLine(";");
         }
         else
         {
-            statements.AppendLine("        if (result.TryGetValue(out var value, out var failure))")
+            statements.AppendLine(hasSingleErrorAccessor
+                    ? "        if (result.TryGetValueOrError(out var value, out var error))"
+                    : "        if (result.TryGetValue(out var value, out var failure))")
                 .Append("            return ")
                 .Append(branches[0].CreateExpression("value"))
                 .AppendLine(";");
+        }
+
+        if (hasSingleErrorAccessor)
+        {
+            statements.Append("        return ").Append(branches[1].CreateExpression("error")).AppendLine(";");
+            responseStatements = statements.ToString();
+            return true;
+        }
+
+        if (isGeneratedResult)
+        {
+            var errorBranches = branches.Skip(1).Select(branch => "static error => " + branch.CreateExpression("error"));
+            statements.Append("        return failure.Match<").Append(responseType).AppendLine(">(")
+                .Append("            ").Append(string.Join(",\n            ", errorBranches)).AppendLine(");");
+            responseStatements = statements.ToString();
+            return true;
         }
 
         for (var index = 0; index < errorTypes.Count; index++)

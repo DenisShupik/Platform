@@ -1,9 +1,9 @@
 using CoreService.Application.Authorization;
 using CoreService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Domain.Errors;
 using Shared.Application.Abstractions;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
 namespace CoreService.Application.UseCases;
@@ -47,7 +47,7 @@ public sealed class GetBookmarkedPostsPagedQueryHandler<T> : IQueryHandler<
             query.RequestedBy,
             BookmarkPolicy.Read,
             query.UserId);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var posts = await _repository.GetBookmarkedPostsAsync(
             query,

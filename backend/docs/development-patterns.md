@@ -76,6 +76,10 @@ Use the literal `bulk` route segment for an operation that accepts a collection 
 
 For example, bookmark membership lookup uses `GET api/posts/bookmarks/bulk/{postIds}`, while creation and deletion use `POST` and `DELETE api/posts/bookmarks/{postId}`.
 
+`ThreadReadRepository.GetBulkAsync` and `GetThreadsPostsLatestAsync` return one entry per distinct requested ID, including an error entry for a missing or inaccessible thread. They allocate the dictionary with `query.ThreadIds.Count` and fill it in one pass with `ForEachAsyncLinqToDB`.
+
+In a JSON `Result`, `error.$type` names the concrete error and selects its payload schema. All concrete errors sent over the wire must be declared with distinct type names. When a caller explicitly returns a derived error through a declared base alternative, the envelope also carries `errorCase` with that base type's name. This preserves the branch selected by `Match` across a round trip.
+
 ## Generic read projection
 
 Database reads expose a caller-selected projection type and project it before materialization.
@@ -99,6 +103,8 @@ public Task<Result<T, EntityNotFoundError>> HandleAsync(
 ```
 
 The repository applies `ProjectToType<T>()` to `IQueryable` before `FirstOrDefault`, `SingleOrDefault`, or list materialization. Do not replace this with an entity fetch followed by `new SomeDto(...)` in a handler.
+
+For a generic projection, carry row existence through SQL with `WithRowPresence()` or the matched entity's presence in a left join. A struct projection can legitimately equal `default(T)`. For a nullable entity returned by a write repository, `entity.ToResult(MissingError.Instance)` handles the lookup. Use `entity.ToResult(id, static id => new MissingError(id))` when the error carries the requested ID.
 
 Handwritten DTOs remain appropriate for genuinely composed results. Current examples are:
 

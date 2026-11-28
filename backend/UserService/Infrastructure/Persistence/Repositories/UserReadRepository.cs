@@ -2,6 +2,7 @@ using LinqToDB.EntityFrameworkCore;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain.Abstractions;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.Errors;
 using Shared.Domain.Extensions;
@@ -31,37 +32,33 @@ public sealed class UserReadRepository : IUserReadRepository
         CancellationToken cancellationToken)
         where T : notnull
     {
-        var projection = await _dbContext.Users
+        var row = await _dbContext.Users
             .Where(x => x.UserId == userId)
             .ProjectToType<T>()
+            .WithRowPresence()
             .FirstOrDefaultAsyncEF(cancellationToken);
 
-        if (projection == null) return new UserNotFoundError();
-        return projection;
+        return row.Exists ? row.Value : UserNotFoundError.Instance;
     }
 
-    public async Task<Dictionary<UserId, Result<T, UserNotFoundError>>> GetBulkAsync<T>(
+    public Task<Dictionary<UserId, Result<T, UserNotFoundError>>> GetBulkAsync<T>(
         IdSet<UserId, Guid> userIds,
         CancellationToken cancellationToken)
         where T : notnull
     {
-        var projection = await (
+        return (
                 from id in _dbContext.ToTvcLinqToDb(userIds)
                 from p in _dbContext.Users
                     .Where(x => x.UserId == id)
                     .DefaultIfEmpty()
-                select new SqlKeyValue<UserId, User?>
+                select new SqlLookupRow<UserId, User?>
                 {
                     Key = id,
+                    Exists = p != null,
                     Value = p
                 })
-            .ProjectToType<SqlKeyValue<UserId, T?>>()
-            .ToDictionaryAsyncLinqToDB(k => k.Key,
-                k => (Result<T, UserNotFoundError>)(k.Value == null
-                    ? new UserNotFoundError()
-                    : k.Value), cancellationToken);
-
-        return projection;
+            .ProjectToType<SqlLookupRow<UserId, T>>()
+            .ToResultDictionaryAsync(userIds.Count, static _ => UserNotFoundError.Instance, cancellationToken);
     }
 
     public async Task<IReadOnlyList<T>> GetAllAsync<T>(GetUsersPagedQuery<T> request,

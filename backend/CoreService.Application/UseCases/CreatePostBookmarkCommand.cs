@@ -1,9 +1,9 @@
 using CoreService.Application.Dtos;
 using CoreService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Domain.Entities;
 using CoreService.Domain.Errors;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 
@@ -50,13 +50,13 @@ public sealed class CreatePostBookmarkCommandHandler :
 
         var postResult = await _getPostQueryHandler.HandleAsync(postQuery, cancellationToken);
 
-        if (!postResult.TryGetValue(out _, out var postFailure)) return postFailure;
+        if (postResult.TryGetFailure(out var postFailure)) return postFailure;
 
         var addResult = await _postBookmarkWriteRepository.ExecuteAddAsync(
             new PostBookmark(command.UserId, command.PostId, command.CreatedAt),
             cancellationToken);
 
-        if (addResult.TryGetFailure(out var addFailure)) return addFailure;
+        if (addResult.TryGetError(out var addError)) return addError;
 
         return SuccessOr.Success;
     }

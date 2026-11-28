@@ -2,6 +2,7 @@ using CoreService.Application.Interfaces;
 using CoreService.Domain.Enums;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
@@ -39,14 +40,14 @@ public sealed class ForumPolicyEvaluator(ICapabilityGrantRepository grants) : IF
     {
         var capability = ToCapability(policy);
 
-        return await grants.HasActiveCapabilityAsync(
+        var allowed = await grants.HasActiveCapabilityAsync(
             actor.UserId,
             capability,
             scope,
             evaluatedAt,
-            cancellationToken)
-            ? SuccessOr.Success
-            : new PermissionDeniedError();
+            cancellationToken);
+
+        return allowed ? SuccessOr.Success : PermissionDeniedError.Instance;
     }
 
     private static CapabilityCode ToCapability(ForumPolicy policy) => policy switch

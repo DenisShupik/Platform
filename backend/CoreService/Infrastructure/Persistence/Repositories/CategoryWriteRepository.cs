@@ -23,9 +23,7 @@ public sealed class CategoryWriteRepository : ICategoryWriteRepository
             .Where(e => e.CategoryId == categoryId)
             .FirstOrDefaultAsyncEF(cancellationToken);
 
-        if (category == null) return new CategoryNotFoundError(categoryId);
-
-        return category;
+        return category.ToResult(categoryId, static id => new CategoryNotFoundError(id));
     }
 
     public void Add(Category category)

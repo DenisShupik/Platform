@@ -28,7 +28,7 @@ public sealed class GetCategoryAllowedActionsQueryHandler(
         CancellationToken cancellationToken)
     {
         var scopeResult = await categories.GetAuthorizationScopeAsync(query.CategoryId, cancellationToken);
-        if (!scopeResult.TryGetValue(out var scope, out var categoryError)) return categoryError;
+        if (!scopeResult.TryGetValueOrError(out var scope, out var categoryError)) return categoryError;
 
         var allowed = await policies.GetAllowedAsync(
             query.RequestedBy,

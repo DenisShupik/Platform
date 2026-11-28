@@ -1,7 +1,5 @@
 using CoreService.Application.Interfaces;
 using CoreService.Application.UseCases;
-using Shared.Domain.Abstractions.Results;
-using Shared.Infrastructure.Generator;
 using CoreService.Domain.Entities;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
@@ -10,9 +8,11 @@ using LinqToDB;
 using LinqToDB.EntityFrameworkCore;
 using Mapster;
 using Shared.Application.Enums;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.Extensions;
 using Shared.Domain.ValueObjects;
 using Shared.Infrastructure.Extensions;
+using Shared.Infrastructure.Generator;
 using Shared.Infrastructure.Persistence.Abstractions;
 using Thread = CoreService.Domain.Entities.Thread;
 
@@ -33,15 +33,14 @@ public sealed class CategoryReadRepository : ICategoryReadRepository
     public async Task<Result<T, CategoryNotFoundError>> GetOneAsync<T>(GetCategoryQuery<T> query,
         CancellationToken cancellationToken) where T : notnull
     {
-        var result = await _dbContext.Categories
+        var row = await _dbContext.Categories
             .WhereCanRead(_dbContext, query.QueriedBy, DateTime.UtcNow)
             .Where(e => e.CategoryId == query.CategoryId)
             .ProjectToType<T>()
+            .WithRowPresence()
             .FirstOrDefaultAsyncLinqToDB(cancellationToken);
 
-        if (result == null) return new CategoryNotFoundError(query.CategoryId);
-
-        return result;
+        return row.Exists ? row.Value : new CategoryNotFoundError(query.CategoryId);
     }
 
     public async Task<Result<AuthorizationScope, CategoryNotFoundError>> GetAuthorizationScopeAsync(
@@ -58,28 +57,24 @@ public sealed class CategoryReadRepository : ICategoryReadRepository
             : AuthorizationScope.Category(forumId.Value, categoryId);
     }
 
-    public async Task<Dictionary<CategoryId, Result<T, CategoryNotFoundError>>> GetBulkAsync<T>(
+    public Task<Dictionary<CategoryId, Result<T, CategoryNotFoundError>>> GetBulkAsync<T>(
         GetCategoriesBulkQuery<T> query, CancellationToken cancellationToken)
         where T : notnull
     {
-        var projection = await (
+        return (
                 from id in _dbContext.ToTvcLinqToDb(query.CategoryIds)
                 from p in _dbContext.Categories
                     .WhereCanRead(_dbContext, query.QueriedBy, DateTime.UtcNow)
                     .Where(e => e.CategoryId == id)
                     .DefaultIfEmpty()
-                select new SqlKeyValue<CategoryId, Category?>
+                select new SqlLookupRow<CategoryId, Category?>
                 {
                     Key = id,
+                    Exists = p != null,
                     Value = p
                 })
-            .ProjectToType<SqlKeyValue<CategoryId, T?>>()
-            .ToDictionaryAsyncLinqToDB(k => k.Key,
-                k => (Result<T, CategoryNotFoundError>)(k.Value == null
-                    ? new CategoryNotFoundError(k.Key)
-                    : k.Value), cancellationToken);
-
-        return projection;
+            .ProjectToType<SqlLookupRow<CategoryId, T>>()
+            .ToResultDictionaryAsync(query.CategoryIds.Count, static id => new CategoryNotFoundError(id), cancellationToken);
     }
 
     public async Task<IReadOnlyList<T>> GetAllAsync<T>(GetCategoriesPagedQuery<T> query,
@@ -108,7 +103,7 @@ public sealed class CategoryReadRepository : ICategoryReadRepository
         return result;
     }
 
-    public async Task<Dictionary<CategoryId, Result<Count, CategoryNotFoundError>>> GetCategoriesThreadsCountAsync(
+    public Task<Dictionary<CategoryId, Result<Count, CategoryNotFoundError>>> GetCategoriesThreadsCountAsync(
         GetCategoriesThreadsCountQuery query, CancellationToken cancellationToken)
     {
         var categoriesCte = (
@@ -120,24 +115,24 @@ public sealed class CategoryReadRepository : ICategoryReadRepository
                 select new
                 {
                     CategoryId = categoryId,
-                    IsExists = c != null
+                    Exists = c != null
                 })
             .AsCte();
 
-        var result = await (
+        return (
                 from category in categoriesCte
                 from thread in _dbContext.Threads
                     .Where(e => _dbContext.CanReadThread(e, query.QueriedBy, DateTime.UtcNow) && e.CategoryId == category.CategoryId)
                     .DefaultIfEmpty()
                 group thread by category
                 into g
-                select new { Category = g.Key, ThreadCount = g.CountExt(e => e.ThreadId) })
-            .ToDictionaryAsyncLinqToDB(k => k.Category.CategoryId,
-                v => (Result<Count, CategoryNotFoundError>)(!v.Category.IsExists
-                    ? new CategoryNotFoundError(v.Category.CategoryId)
-                    : Count.From(v.ThreadCount)), cancellationToken);
-
-        return result;
+                select new SqlLookupRow<CategoryId, Count>
+                {
+                    Key = g.Key.CategoryId,
+                    Exists = g.Key.Exists,
+                    Value = Count.From(g.CountExt(e => e.ThreadId))
+                })
+            .ToResultDictionaryAsync(query.CategoryIds.Count, static id => new CategoryNotFoundError(id), cancellationToken);
     }
 
     public async Task<Result<IReadOnlyList<T>, CategoryNotFoundError>> GetCategoryThreadsAsync<T>(
@@ -186,28 +181,29 @@ public sealed class CategoryReadRepository : ICategoryReadRepository
             .Where(e => query.State == null || e.State == query.State)
             .ApplyPagination(query);
 
-        var projections = await (
+        var threads = new List<T>();
+        var categoryExists = false;
+        await (
                 from category in _dbContext.Categories
                     .WhereCanRead(_dbContext, query.QueriedBy, DateTime.UtcNow)
                     .Where(e => e.CategoryId == query.CategoryId)
                 from thread in queryable.DefaultIfEmpty()
-                select new SqlKeyValue<CategoryId, Thread?>
+                select new SqlRow<Thread?>
                 {
-                    Key = category.CategoryId,
+                    Exists = thread != null,
                     Value = thread
                 })
-            .ProjectToType<SqlKeyValue<CategoryId, T?>>()
-            .ToListAsyncLinqToDB(cancellationToken);
+            .ProjectToType<SqlRow<T>>()
+            .ForEachAsyncLinqToDB(row =>
+            {
+                categoryExists = true;
+                if (row.Exists) threads.Add(row.Value);
+            }, cancellationToken);
 
-        if (projections.Count == 0) return new CategoryNotFoundError(query.CategoryId);
-
-        return projections
-            .Where(e => e.Value is not null)
-            .Select(e => e.Value!)
-            .ToList();
+        return categoryExists ? threads : new CategoryNotFoundError(query.CategoryId);
     }
 
-    public async Task<Dictionary<CategoryId, Result<Count, CategoryNotFoundError>>> GetCategoriesPostsCountAsync(
+    public Task<Dictionary<CategoryId, Result<Count, CategoryNotFoundError>>> GetCategoriesPostsCountAsync(
         GetCategoriesPostsCountQuery query,
         CancellationToken cancellationToken)
     {
@@ -220,28 +216,24 @@ public sealed class CategoryReadRepository : ICategoryReadRepository
                 select new
                 {
                     CategoryId = categoryId,
-                    IsExists = c != null
+                    Exists = c != null
                 })
             .AsCte();
 
-        var result = await (
+        return (
                 from category in categoriesCte
                 from thread in _dbContext.Threads
                     .Where(e => _dbContext.CanReadThread(e, query.QueriedBy, DateTime.UtcNow) && e.CategoryId == category.CategoryId)
                     .DefaultIfEmpty()
                 group thread by category
                 into g
-                select new
+                select new SqlLookupRow<CategoryId, Count>
                 {
-                    Category = g.Key,
-                    PostCount = g.Sum(thread => thread == null ? 0 : (int)thread.PostCount)
+                    Key = g.Key.CategoryId,
+                    Exists = g.Key.Exists,
+                    Value = Count.From(g.Sum(thread => thread == null ? 0 : (int)thread.PostCount))
                 })
-            .ToDictionaryAsyncLinqToDB(k => k.Category.CategoryId,
-                v => (Result<Count, CategoryNotFoundError>)(!v.Category.IsExists
-                    ? new CategoryNotFoundError(v.Category.CategoryId)
-                    : Count.From(v.PostCount)), cancellationToken);
-
-        return result;
+            .ToResultDictionaryAsync(query.CategoryIds.Count, static id => new CategoryNotFoundError(id), cancellationToken);
     }
 
     public async Task<Dictionary<CategoryId, T>> GetCategoriesPostsLatestAsync<T>(

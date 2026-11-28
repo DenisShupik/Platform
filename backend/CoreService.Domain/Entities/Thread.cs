@@ -1,5 +1,6 @@
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using ThreadState = CoreService.Domain.Enums.ThreadState;
@@ -65,22 +66,22 @@ public sealed class Thread
 
     public SuccessOr<ThreadNotInStateError, ThreadMustContainPostsError> RequestApproval()
     {
-        if (State != ThreadState.Draft) return new ThreadNotInStateError(ThreadState.Draft);
-        if (PostCount < 1) return new ThreadMustContainPostsError();
+        if (State != ThreadState.Draft) return ThreadNotInStateError.ExpectedDraft;
+        if (PostCount < 1) return ThreadMustContainPostsError.Instance;
         State = ThreadState.PendingApproval;
         return SuccessOr.Success;
     }
 
     public SuccessOr<ThreadNotInStateError> ApproveThread()
     {
-        if (State != ThreadState.PendingApproval) return new ThreadNotInStateError(ThreadState.PendingApproval);
+        if (State != ThreadState.PendingApproval) return ThreadNotInStateError.ExpectedPendingApproval;
         State = ThreadState.Approved;
         return SuccessOr.Success;
     }
 
     public SuccessOr<ThreadNotInStateError> RejectThread()
     {
-        if (State != ThreadState.PendingApproval) return new ThreadNotInStateError(ThreadState.PendingApproval);
+        if (State != ThreadState.PendingApproval) return ThreadNotInStateError.ExpectedPendingApproval;
         State = ThreadState.Draft;
         return SuccessOr.Success;
     }
@@ -91,15 +92,15 @@ public sealed class Thread
             UserId createdBy,
             DateTime createdAt)
     {
-        if (State == ThreadState.PendingApproval) return new ThreadLockedByStateError(State);
+        if (State == ThreadState.PendingApproval) return ThreadLockedByStateError.PendingApproval;
 
         var newCount = PostCount.Increment();
 
         if (State == ThreadState.Draft)
         {
-            if (CreatedBy != createdBy) return new NonThreadOwnerError();
+            if (CreatedBy != createdBy) return NonThreadOwnerError.Instance;
 
-            if (newCount > 5) return new PostLimitReachedError();
+            if (newCount > 5) return PostLimitReachedError.Instance;
         }
 
         var post = Post.Create(ThreadId, content, createdBy, createdAt);
@@ -113,11 +114,11 @@ public sealed class Thread
     public SuccessOr<ThreadLockedByStateError, NonPostAuthorError, ApprovedHeaderPostDeletionForbiddenError>
         DeletePost(Post post, UserId deletedBy, bool canDeleteAnyPost)
     {
-        if (State == ThreadState.PendingApproval) return new ThreadLockedByStateError(State);
+        if (State == ThreadState.PendingApproval) return ThreadLockedByStateError.PendingApproval;
         if (State == ThreadState.Draft && post.CreatedBy != deletedBy)
             return new NonPostAuthorError(ThreadId, post.PostId);
         if (State == ThreadState.Approved && IsHeaderPost(post.PostId))
-            return new ApprovedHeaderPostDeletionForbiddenError();
+            return ApprovedHeaderPostDeletionForbiddenError.Instance;
         if (State == ThreadState.Approved && post.CreatedBy != deletedBy && !canDeleteAnyPost)
             return new NonPostAuthorError(ThreadId, post.PostId);
 
@@ -143,7 +144,7 @@ public sealed class Thread
         if (canBeUpdated.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
 
         if (post.UpdateContent(newContent, expectedRowVersion, updatedBy, updatedAt)
-            .TryGetFailure(out var postFailure)) return postFailure;
+            .TryGetError(out var postError)) return postError;
 
         return SuccessOr.Success;
     }
@@ -151,11 +152,11 @@ public sealed class Thread
     private SuccessOr<ThreadLockedByStateError, NonPostAuthorError, InsufficientPermissionToEditHeaderPostError>
         EnsurePostCanBeUpdated(Post post, UserId updatedBy, bool canEditAnyPost)
     {
-        if (State == ThreadState.PendingApproval) return new ThreadLockedByStateError(State);
+        if (State == ThreadState.PendingApproval) return ThreadLockedByStateError.PendingApproval;
         if (State == ThreadState.Draft && post.CreatedBy != updatedBy)
             return new NonPostAuthorError(ThreadId, post.PostId);
         if (State == ThreadState.Approved && IsHeaderPost(post.PostId) && !canEditAnyPost)
-            return new InsufficientPermissionToEditHeaderPostError();
+            return InsufficientPermissionToEditHeaderPostError.Instance;
         if (State == ThreadState.Approved && post.CreatedBy != updatedBy && !canEditAnyPost)
             return new NonPostAuthorError(ThreadId, post.PostId);
 

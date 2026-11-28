@@ -1,12 +1,13 @@
 using System.Data;
 using CoreService.Application.Authorization;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Application.Interfaces;
 using CoreService.Domain.Errors;
 using CoreService.Domain.Events;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Enums;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 using Thread = CoreService.Domain.Entities.Thread;
@@ -52,11 +53,11 @@ public sealed class
         await using var transaction =
             await _unitOfWork.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
-        if (!(await _threadWriteRepository.GetOneAsync(command.ThreadId, LockMode.ForUpdate, cancellationToken)).TryGetValue(out var thread,
-                out var error)) return error;
+        var threadResult = await _threadWriteRepository.GetOneAsync(command.ThreadId, LockMode.ForUpdate, cancellationToken);
+        if (!threadResult.TryGetValueOrError(out var thread, out var error)) return error;
 
         var categoryResult = await _categoryWriteRepository.GetAsync(thread.CategoryId, cancellationToken);
-        if (!categoryResult.TryGetValue(out var category)) return new ThreadNotFoundError();
+        if (!categoryResult.TryGetValue(out var category)) return ThreadNotFoundError.Instance;
 
         var authorization = await _policies.AuthorizeAsync(
             command.RequestedBy,
@@ -64,9 +65,9 @@ public sealed class
             AuthorizationScope.Thread(category.ForumId, category.CategoryId, thread.ThreadId),
             command.ApprovedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
-        if (thread.ApproveThread().TryGetFailure(out var failure)) return failure;
+        if (thread.ApproveThread().TryGetError(out var stateError)) return stateError;
 
         await _unitOfWork.PublishEventAsync(
             new ThreadApprovedEvent

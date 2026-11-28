@@ -6,6 +6,7 @@ using CoreService.Domain.Enums;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.Errors;
 using Shared.Domain.ValueObjects;
@@ -42,13 +43,13 @@ public sealed class AppointForumModeratorCommandHandler(
         var validUntil = command.ValidUntil is { } requestedValidUntil
             ? requestedValidUntil.ToUniversalTime()
             : (DateTime?)null;
-        if (validUntil <= command.AppointedAt) return new InvalidForumModeratorValidityError();
+        if (validUntil <= command.AppointedAt) return InvalidForumModeratorValidityError.Instance;
 
         await using var transaction =
             await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
         var scopeResult = await forums.GetAuthorizationScopeAsync(command.ForumId, cancellationToken);
-        if (!scopeResult.TryGetValue(out var scope, out var forumError)) return forumError;
+        if (!scopeResult.TryGetValueOrError(out var scope, out var forumError)) return forumError;
 
         var authorization = await policies.AuthorizeAsync(
             command.RequestedBy,
@@ -56,9 +57,9 @@ public sealed class AppointForumModeratorCommandHandler(
             scope,
             command.AppointedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
-        if (!await users.IsActiveAsync(command.UserId, cancellationToken)) return new UserNotFoundError();
+        if (!await users.IsActiveAsync(command.UserId, cancellationToken)) return UserNotFoundError.Instance;
 
         var existing = await grants.GetUnrevokedForumModeratorGrantsAsync(
             command.UserId,

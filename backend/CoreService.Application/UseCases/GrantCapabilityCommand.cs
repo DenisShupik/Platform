@@ -1,12 +1,13 @@
 using System.Data;
-using CoreService.Domain.Authorization;
 using CoreService.Application.Authorization;
 using CoreService.Application.Interfaces;
+using CoreService.Domain.Authorization;
 using CoreService.Domain.Entities;
 using CoreService.Domain.Enums;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.Errors;
 using Shared.Domain.ValueObjects;
@@ -50,7 +51,7 @@ public sealed class GrantCapabilityCommandHandler(
         var validUntil = command.ValidUntil is { } requestedValidUntil
             ? requestedValidUntil.ToUniversalTime()
             : (DateTime?)null;
-        if (validUntil <= command.GrantedAt) return new InvalidCapabilityGrantValidityError();
+        if (validUntil <= command.GrantedAt) return InvalidCapabilityGrantValidityError.Instance;
 
         await using var transaction =
             await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
@@ -72,7 +73,7 @@ public sealed class GrantCapabilityCommandHandler(
             scope,
             command.GrantedAt,
             cancellationToken);
-        if (managementAuthorization.TryGetFailure(out var managementFailure)) return managementFailure;
+        if (managementAuthorization.TryGetError(out var managementError)) return managementError;
 
         var canDelegateCapability = await grants.HasActiveCapabilityAsync(
             command.RequestedBy.UserId,
@@ -91,9 +92,9 @@ public sealed class GrantCapabilityCommandHandler(
                 command.GrantedAt,
                 cancellationToken);
         }
-        if (!canDelegateCapability) return new PermissionDeniedError();
+        if (!canDelegateCapability) return PermissionDeniedError.Instance;
 
-        if (!await users.IsActiveAsync(command.UserId, cancellationToken)) return new UserNotFoundError();
+        if (!await users.IsActiveAsync(command.UserId, cancellationToken)) return UserNotFoundError.Instance;
 
         var existing = await grants.GetUnrevokedDirectGrantAsync(
             command.UserId,

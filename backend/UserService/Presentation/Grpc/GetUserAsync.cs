@@ -21,7 +21,6 @@ public sealed partial class GrpcUserService
         var handler = httpContext.RequestServices.GetRequiredService<GetUserQueryHandler<GetUserResponse>>();
         var response = await handler.HandleAsync(query, cancellationToken);
 
-        if (response.TryGetValue(out var user, out var failure)) return user;
-        throw failure.Match(GrpcErrorHelper.GetRpcException);
+        return response.GetValueOrThrow(GrpcErrorHelper.GetRpcException);
     }
 }

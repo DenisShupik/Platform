@@ -3,6 +3,7 @@ using CoreService.Domain.Entities;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using LinqToDB.EntityFrameworkCore;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 
 namespace CoreService.Infrastructure.Persistence.Repositories;
@@ -22,9 +23,7 @@ public sealed class PostWriteRepository : IPostWriteRepository
             .Where(e => e.PostId == postId)
             .FirstOrDefaultAsyncEF(cancellationToken);
 
-        if (post == null) return new PostNotFoundError();
-
-        return post;
+        return post.ToResult(PostNotFoundError.Instance);
     }
 
     public void Add(Post post, string searchText)

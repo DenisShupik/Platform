@@ -2,9 +2,9 @@ using NotificationService.Application.Interfaces;
 using NotificationService.Domain.Entities;
 using NotificationService.Domain.Enums;
 using NotificationService.Domain.Errors;
-using Shared.TypeGenerator.Attributes;
 using Shared.Application.Interfaces;
 using Shared.Domain.Abstractions.Results;
+using Shared.TypeGenerator.Attributes;
 
 namespace NotificationService.Application.UseCases;
 
@@ -36,7 +36,7 @@ public sealed class MarkInternalNotificationAsReadCommandHandler : ICommandHandl
         var notificationOrError = await _notificationWriteRepository.GetOneAsync(command.UserId,
             command.NotifiableEventId, ChannelType.Internal, cancellationToken);
 
-        if (!notificationOrError.TryGetValue(out var notification, out var error)) return error;
+        if (!notificationOrError.TryGetValueOrError(out var notification, out var error)) return error;
 
         if (notification.DeliveredAt == null)
         {

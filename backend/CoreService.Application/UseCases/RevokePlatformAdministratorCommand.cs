@@ -4,6 +4,7 @@ using CoreService.Application.Interfaces;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
@@ -40,7 +41,7 @@ public sealed class RevokePlatformAdministratorCommandHandler(
             AuthorizationScope.Platform,
             command.RevokedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var activeAppointments = await grants.GetActivePlatformAdministratorAppointmentsAsync(
             command.RevokedAt,
@@ -61,7 +62,7 @@ public sealed class RevokePlatformAdministratorCommandHandler(
         }
 
         if (!hasReachableAdministrator)
-            return new LastPlatformAdministratorError();
+            return LastPlatformAdministratorError.Instance;
 
         var existing = await grants.GetUnrevokedPlatformAdministratorGrantsAsync(
             command.UserId,

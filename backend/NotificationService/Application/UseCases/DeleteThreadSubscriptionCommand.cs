@@ -1,9 +1,9 @@
 using NotificationService.Application.Authorization;
 using NotificationService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
 using NotificationService.Domain.Entities;
 using NotificationService.Domain.Errors;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 
@@ -41,11 +41,11 @@ public sealed class
             command.RequestedBy,
             ThreadSubscriptionPolicy.Manage,
             command.UserId);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var result = await _threadSubscriptionWriteRepository.ExecuteRemoveAsync(command.UserId, command.ThreadId,
             cancellationToken);
-        if (result.TryGetFailure(out var failure)) return failure;
+        if (result.TryGetError(out var subscriptionError)) return subscriptionError;
 
         return SuccessOr.Success;
     }

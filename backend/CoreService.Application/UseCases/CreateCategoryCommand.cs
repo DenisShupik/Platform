@@ -1,11 +1,11 @@
 using System.Data;
 using CoreService.Application.Authorization;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Application.Interfaces;
 using CoreService.Domain.Entities;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 
@@ -54,7 +54,7 @@ public sealed class
             AuthorizationScope.Forum(command.ForumId),
             command.CreatedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         await using var transaction =
             await _unitOfWork.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
@@ -62,7 +62,7 @@ public sealed class
         var forumOrError =
             await _forumWriteRepository.GetAsync<Forum>(command.ForumId, cancellationToken);
 
-        if (!forumOrError.TryGetValue(out var forum, out var error)) return error;
+        if (!forumOrError.TryGetValueOrError(out var forum, out var error)) return error;
 
         var category = forum.AddCategory(command.Title, command.RequestedBy.UserId, command.CreatedAt);
 

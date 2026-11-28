@@ -27,7 +27,7 @@ public sealed class GetForumAllowedActionsQueryHandler(
         CancellationToken cancellationToken)
     {
         var scopeResult = await forums.GetAuthorizationScopeAsync(query.ForumId, cancellationToken);
-        if (!scopeResult.TryGetValue(out var scope, out var forumError)) return forumError;
+        if (!scopeResult.TryGetValueOrError(out var scope, out var forumError)) return forumError;
 
         var allowed = await policies.GetAllowedAsync(
             query.RequestedBy,

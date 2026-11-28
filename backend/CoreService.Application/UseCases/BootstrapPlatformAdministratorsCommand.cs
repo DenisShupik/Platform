@@ -5,7 +5,7 @@ using CoreService.Domain.Entities;
 using CoreService.Domain.Enums;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Interfaces;
-using Shared.Domain.Abstractions;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.Errors;
 using Shared.Domain.ValueObjects;
@@ -36,7 +36,7 @@ public sealed class BootstrapPlatformAdministratorsCommandHandler(
         var requestedUserIds = command.UserIds.Distinct().ToArray();
         foreach (var userId in requestedUserIds)
         {
-            if (!await users.IsActiveAsync(userId, cancellationToken)) return new UserNotFoundError();
+            if (!await users.IsActiveAsync(userId, cancellationToken)) return UserNotFoundError.Instance;
         }
 
         await using var transaction =

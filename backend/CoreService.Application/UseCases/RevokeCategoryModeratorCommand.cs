@@ -36,7 +36,7 @@ public sealed class RevokeCategoryModeratorCommandHandler(
             await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
         var categoryResult = await categories.GetAsync(command.CategoryId, cancellationToken);
-        if (!categoryResult.TryGetValue(out var category, out var categoryError)) return categoryError;
+        if (!categoryResult.TryGetValueOrError(out var category, out var categoryError)) return categoryError;
 
         var scope = AuthorizationScope.Category(category.ForumId, category.CategoryId);
         var authorization = await policies.AuthorizeAsync(
@@ -45,7 +45,7 @@ public sealed class RevokeCategoryModeratorCommandHandler(
             scope,
             command.RevokedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var existing = await grants.GetUnrevokedCategoryModeratorGrantsAsync(
             command.UserId,

@@ -1,7 +1,5 @@
 using System.Linq.Expressions;
 using CoreService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
-using Shared.Infrastructure.Generator;
 using CoreService.Application.UseCases;
 using CoreService.Domain.Entities;
 using CoreService.Domain.Errors;
@@ -10,7 +8,10 @@ using CoreService.Infrastructure.Persistence.Extensions;
 using LinqToDB;
 using LinqToDB.EntityFrameworkCore;
 using Mapster;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Abstractions.Results;
 using Shared.Infrastructure.Extensions;
+using Shared.Infrastructure.Generator;
 using Shared.Infrastructure.Persistence.Abstractions;
 using Index = Shared.Domain.ValueObjects.Index;
 
@@ -49,8 +50,8 @@ public sealed class PostReadRepository : IPostReadRepository
             .ProjectToType<ProjectionWithAccess<T>>()
             .FirstOrDefaultAsyncLinqToDB(cancellationToken);
 
-        if (result == null) return new PostNotFoundError();
-        if (!result.HasAccess) return new PermissionDeniedError();
+        if (result == null) return PostNotFoundError.Instance;
+        if (!result.HasAccess) return PermissionDeniedError.Instance;
 
         return result.Projection;
     }
@@ -64,27 +65,32 @@ public sealed class PostReadRepository : IPostReadRepository
             .ApplySort(request)
             .ApplyPagination(request);
 
-        var projections = await (
+        var posts = new List<T>();
+        bool? hasAccess = null;
+        await (
                 from thread in _dbContext.Threads.Where(e => e.ThreadId == request.ThreadId)
                 let canRead = _dbContext.CanReadThread(thread, request.QueriedBy, DateTime.UtcNow)
                 from post in postsQuery
                     .Where(_ => canRead)
                     .DefaultIfEmpty()
-                select new SqlKeyValue<bool, Post?>
+                select new SqlKeyValue<bool, SqlRow<Post?>>
                 {
                     Key = canRead,
-                    Value = post
+                    Value = new SqlRow<Post?> { Exists = post != null, Value = post }
                 })
-            .ProjectToType<SqlKeyValue<bool, T?>>()
-            .ToListAsyncLinqToDB(cancellationToken);
+            .ProjectToType<SqlKeyValue<bool, SqlRow<T>>>()
+            .ForEachAsyncLinqToDB(row =>
+            {
+                hasAccess = row.Key;
+                if (row.Value.Exists) posts.Add(row.Value.Value);
+            }, cancellationToken);
 
-        if (projections.Count == 0) return new ThreadNotFoundError();
-        if (!projections[0].Key) return new PermissionDeniedError();
-
-        return projections
-            .Where(e => e.Value is not null)
-            .Select(e => e.Value!)
-            .ToList();
+        return hasAccess switch
+        {
+            null => ThreadNotFoundError.Instance,
+            false => PermissionDeniedError.Instance,
+            true => posts
+        };
     }
 
     public async Task<Result<Index, PostNotFoundError, PermissionDeniedError>> GetPostIndexAsync(
@@ -104,8 +110,8 @@ public sealed class PostReadRepository : IPostReadRepository
             )
             .FirstOrDefaultAsyncLinqToDB(cancellationToken);
 
-        if (result == null) return new PostNotFoundError();
-        if (!result.HasAccess) return new PermissionDeniedError();
+        if (result == null) return PostNotFoundError.Instance;
+        if (!result.HasAccess) return PermissionDeniedError.Instance;
 
         return Index.From(result.Projection);
     }

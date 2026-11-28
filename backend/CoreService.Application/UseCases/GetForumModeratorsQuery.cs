@@ -28,7 +28,7 @@ public sealed class GetForumModeratorsQueryHandler(
         HandleAsync(GetForumModeratorsQuery query, CancellationToken cancellationToken)
     {
         var scopeResult = await forums.GetAuthorizationScopeAsync(query.ForumId, cancellationToken);
-        if (!scopeResult.TryGetValue(out var scope, out var forumError)) return forumError;
+        if (!scopeResult.TryGetValueOrError(out var scope, out var forumError)) return forumError;
 
         var authorization = await policies.AuthorizeAsync(
             query.RequestedBy,
@@ -36,7 +36,7 @@ public sealed class GetForumModeratorsQueryHandler(
             scope,
             query.EvaluatedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var appointments = await grants.GetActiveForumModeratorAppointmentsAsync(
             query.ForumId,

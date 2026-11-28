@@ -6,6 +6,7 @@ using CoreService.Domain.Enums;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.Errors;
 using Shared.Domain.ValueObjects;
@@ -50,7 +51,7 @@ public sealed class IssueForumSanctionCommandHandler(
         var validUntil = command.ValidUntil is { } requestedValidUntil
             ? requestedValidUntil.ToUniversalTime()
             : (DateTime?)null;
-        if (validUntil <= command.IssuedAt) return new InvalidForumSanctionValidityError();
+        if (validUntil <= command.IssuedAt) return InvalidForumSanctionValidityError.Instance;
 
         await using var transaction =
             await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
@@ -69,16 +70,16 @@ public sealed class IssueForumSanctionCommandHandler(
             scope,
             command.IssuedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
-        if (!await users.ExistsAsync(command.UserId, cancellationToken)) return new UserNotFoundError();
-        if (command.UserId == command.RequestedBy.UserId) return new PermissionDeniedError();
+        if (!await users.ExistsAsync(command.UserId, cancellationToken)) return UserNotFoundError.Instance;
+        if (command.UserId == command.RequestedBy.UserId) return PermissionDeniedError.Instance;
 
         var administratorGrants = await grants.GetUnrevokedPlatformAdministratorGrantsAsync(
             command.UserId,
             cancellationToken);
         if (administratorGrants.Any(grant => grant.IsActiveAt(command.IssuedAt)))
-            return new PermissionDeniedError();
+            return PermissionDeniedError.Instance;
 
         var existing = await sanctions.GetUnrevokedAsync(
             command.UserId,

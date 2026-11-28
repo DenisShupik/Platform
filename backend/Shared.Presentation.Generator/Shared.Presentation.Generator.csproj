@@ -21,6 +21,8 @@
 
     <ItemGroup>
         <Compile Include="..\Shared.Generator.cs" Link="Shared\Shared.Generator.cs"/>
+        <Compile Remove="Templates\ResultJsonConverterBase.cs"/>
+        <EmbeddedResource Include="Templates\ResultJsonConverterBase.cs" LogicalName="ResultJsonConverterBase.cs"/>
     </ItemGroup>
 
 </Project>

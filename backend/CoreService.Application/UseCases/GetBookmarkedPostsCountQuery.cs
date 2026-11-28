@@ -1,8 +1,8 @@
 using CoreService.Application.Authorization;
 using CoreService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Domain.Errors;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
 namespace CoreService.Application.UseCases;
@@ -38,7 +38,7 @@ public sealed class GetBookmarkedPostsCountQueryHandler : IQueryHandler<
             query.RequestedBy,
             BookmarkPolicy.Read,
             query.UserId);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var count = await _repository.GetBookmarkedPostsCountAsync(
             query,

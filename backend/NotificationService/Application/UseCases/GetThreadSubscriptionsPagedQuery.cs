@@ -52,7 +52,7 @@ public sealed class GetThreadSubscriptionsPagedQueryHandler : IQueryHandler<
             query.RequestedBy,
             ThreadSubscriptionPolicy.Read,
             query.UserId);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var allSubscribedThreadIds = await _repository.GetAllSubscribedThreadIdsAsync(
             query.UserId,

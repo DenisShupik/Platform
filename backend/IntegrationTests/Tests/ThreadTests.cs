@@ -1,7 +1,13 @@
 using System.Net;
+using CoreService.Application.Dtos;
+using CoreService.Application.Interfaces;
+using CoreService.Application.UseCases;
+using CoreService.Domain.Errors;
+using CoreService.Domain.ValueObjects;
 using CoreService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Domain.Abstractions;
 using Shared.Domain.ValueObjects;
 using ThreadState = CoreService.Domain.Enums.ThreadState;
 
@@ -11,6 +17,35 @@ public sealed class ThreadTests
 {
     [ClassDataSource<CoreServiceTestsFixture<ThreadTests>>(Shared = SharedType.PerClass)]
     public required CoreServiceTestsFixture<ThreadTests> Fixture { get; init; }
+
+    [Test]
+    public async Task GetThreadsBulk_ReturnsOneOutcomePerDistinctId(CancellationToken cancellationToken)
+    {
+        var moderator = Fixture.GetCoreServiceClient(Fixture.TestModeratorUsername);
+        var user = Fixture.GetCoreServiceClient(Fixture.TestUsername);
+        var forumId = await moderator.CreateForumAsync(TestRequests.CreateForum, cancellationToken);
+        var categoryId = await moderator.CreateCategoryAsync(TestRequests.CreateCategory(forumId), cancellationToken);
+        var ownDraft = await user.CreateThreadAsync(TestRequests.CreateThread(categoryId), cancellationToken);
+        var otherDraft = await moderator.CreateThreadAsync(TestRequests.CreateThread(categoryId), cancellationToken);
+        var missing = ThreadId.From(Guid.CreateVersion7());
+
+        using var scope = Fixture.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IThreadReadRepository>();
+        var query = new GetThreadsBulkQuery<ThreadDto>
+        {
+            ThreadIds = new IdSet<ThreadId, Guid>([ownDraft, otherDraft, missing, ownDraft]),
+            QueriedBy = new ActorContext(Fixture.TestUserId)
+        };
+        var threads = await repository.GetBulkAsync(query, cancellationToken);
+
+        await Assert.That(threads.Count).IsEqualTo(3);
+        await Assert.That(threads[ownDraft].TryGetValue(out var thread)).IsTrue();
+        await Assert.That(thread!.ThreadId).IsEqualTo(ownDraft);
+        await Assert.That(threads[otherDraft].TryGetFailure(out var denied)).IsTrue();
+        await Assert.That(denied.TryGet<PermissionDeniedError>(out _)).IsTrue();
+        await Assert.That(threads[missing].TryGetFailure(out var notFound)).IsTrue();
+        await Assert.That(notFound.TryGet<ThreadNotFoundError>(out _)).IsTrue();
+    }
 
     [Test]
     public async Task ThreadLifecycle_Success(CancellationToken cancellationToken)

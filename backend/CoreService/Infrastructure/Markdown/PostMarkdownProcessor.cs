@@ -7,6 +7,7 @@ using Markdig.Renderers;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using Microsoft.Extensions.Options;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 
 namespace CoreService.Infrastructure.Markdown;
@@ -34,12 +35,12 @@ public sealed class PostMarkdownProcessor : IPostContentProcessor
         {
             if (descendant is HtmlBlock or HtmlInline ||
                 descendant is LinkInline link && !IsAllowedLink(link))
-                return new InvalidPostContentError();
+                return InvalidPostContentError.Instance;
         }
 
         var searchText = ToPlainText(document);
         if (string.IsNullOrWhiteSpace(searchText) || searchText.Length > PostContent.MaxLength)
-            return new InvalidPostContentError();
+            return InvalidPostContentError.Instance;
 
         return new ProcessedPostContent(content, searchText);
     }

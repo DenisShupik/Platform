@@ -2,53 +2,37 @@ using CoreService.Application.Interfaces;
 using CoreService.Domain.Enums;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 
 namespace CoreService.Application.Authorization;
+
+using ScopeResult = Result<AuthorizationScope, AuthorizationScopeNotFoundError, InvalidAuthorizationScopeError>;
 
 public sealed class AuthorizationScopeResolver(
     IForumReadRepository forums,
     ICategoryReadRepository categories,
     IThreadReadRepository threads) : IAuthorizationScopeResolver
 {
-    public async Task<Result<AuthorizationScope, AuthorizationScopeNotFoundError, InvalidAuthorizationScopeError>>
-        ResolveAsync(
-            AuthorizationScopeType scopeType,
-            ForumId? forumId,
-            CategoryId? categoryId,
-            ThreadId? threadId,
-            CancellationToken cancellationToken)
-    {
-        switch (scopeType)
+    public async Task<ScopeResult> ResolveAsync(
+        AuthorizationScopeType scopeType,
+        ForumId? forumId,
+        CategoryId? categoryId,
+        ThreadId? threadId,
+        CancellationToken cancellationToken) =>
+        (scopeType, forumId, categoryId, threadId) switch
         {
-            case AuthorizationScopeType.Platform when forumId is null && categoryId is null && threadId is null:
-                return AuthorizationScope.Platform;
-            case AuthorizationScopeType.Forum when forumId is { } requestedForumId && categoryId is null &&
-                threadId is null:
-            {
-                var result = await forums.GetAuthorizationScopeAsync(requestedForumId, cancellationToken);
-                return result.TryGetValue(out var scope, out _)
-                    ? scope
-                    : new AuthorizationScopeNotFoundError(scopeType);
-            }
-            case AuthorizationScopeType.Category when forumId is null && categoryId is { } requestedCategoryId &&
-                threadId is null:
-            {
-                var result = await categories.GetAuthorizationScopeAsync(requestedCategoryId, cancellationToken);
-                return result.TryGetValue(out var scope, out _)
-                    ? scope
-                    : new AuthorizationScopeNotFoundError(scopeType);
-            }
-            case AuthorizationScopeType.Thread when forumId is null && categoryId is null &&
-                threadId is { } requestedThreadId:
-            {
-                var result = await threads.GetAuthorizationScopeAsync(requestedThreadId, cancellationToken);
-                return result.TryGetValue(out var scope, out _)
-                    ? scope
-                    : new AuthorizationScopeNotFoundError(scopeType);
-            }
-            default:
-                return new InvalidAuthorizationScopeError();
-        }
-    }
+            (AuthorizationScopeType.Platform, null, null, null) => AuthorizationScope.Platform,
+            (AuthorizationScopeType.Forum, { } id, null, null) => FromLookup(
+                await forums.GetAuthorizationScopeAsync(id, cancellationToken), AuthorizationScopeNotFoundError.Forum),
+            (AuthorizationScopeType.Category, null, { } id, null) => FromLookup(
+                await categories.GetAuthorizationScopeAsync(id, cancellationToken), AuthorizationScopeNotFoundError.Category),
+            (AuthorizationScopeType.Thread, null, null, { } id) => FromLookup(
+                await threads.GetAuthorizationScopeAsync(id, cancellationToken), AuthorizationScopeNotFoundError.Thread),
+            _ => InvalidAuthorizationScopeError.Instance
+        };
+
+    private static ScopeResult FromLookup<TError>(Result<AuthorizationScope, TError> lookup,
+        AuthorizationScopeNotFoundError missing) where TError : NotFoundError =>
+        lookup.TryGetValue(out var scope) ? scope : missing;
 }

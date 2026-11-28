@@ -1,12 +1,13 @@
 using System.Data;
 using CoreService.Application.Authorization;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Application.Interfaces;
 using CoreService.Domain.Entities;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Enums;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 
@@ -60,21 +61,21 @@ public sealed class DeletePostCommandHandler : ICommandHandler<DeletePostCommand
         await using var transaction =
             await _unitOfWork.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
-        if (!(await _postWriteRepository.GetOneAsync(command.PostId, cancellationToken)).TryGetValue(out var post,
-                out var errors1)) return errors1;
+        var postResult = await _postWriteRepository.GetOneAsync(command.PostId, cancellationToken);
+        if (!postResult.TryGetValueOrError(out var post, out var postError)) return postError;
 
-        if (!(await _threadWriteRepository.GetOneAsync(post.ThreadId, LockMode.ForUpdate, cancellationToken)).TryGetValue(out var thread,
-                out var errors2)) return errors2;
+        var threadResult = await _threadWriteRepository.GetOneAsync(post.ThreadId, LockMode.ForUpdate, cancellationToken);
+        if (!threadResult.TryGetValueOrError(out var thread, out var threadError)) return threadError;
 
         if (await _sanctions.IsThreadParticipationRestrictedAsync(
                 command.RequestedBy.UserId,
                 post.ThreadId,
                 command.DeletedAt,
                 cancellationToken))
-            return new PermissionDeniedError();
+            return PermissionDeniedError.Instance;
 
         var categoryResult = await _categoryWriteRepository.GetAsync(thread.CategoryId, cancellationToken);
-        if (!categoryResult.TryGetValue(out var category, out _)) return new ThreadNotFoundError();
+        if (!categoryResult.TryGetValue(out var category)) return ThreadNotFoundError.Instance;
 
         var authorization = await _policies.AuthorizeAsync(
             command.RequestedBy,
@@ -82,7 +83,7 @@ public sealed class DeletePostCommandHandler : ICommandHandler<DeletePostCommand
             AuthorizationScope.Thread(category.ForumId, category.CategoryId, thread.ThreadId),
             command.DeletedAt,
             cancellationToken);
-        var canDeleteAnyPost = !authorization.TryGetFailure(out _);
+        var canDeleteAnyPost = authorization.IsSuccess;
 
         if (thread.DeletePost(post, command.RequestedBy.UserId, canDeleteAnyPost).TryGetFailure(out var failure))
             return failure;

@@ -1,4 +1,5 @@
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.Errors;
 using Shared.Domain.ValueObjects;
@@ -32,8 +33,6 @@ public sealed class ChangeCurrentUserLocaleCommandHandler :
             command.Locale,
             cancellationToken);
 
-        return userExists
-            ? SuccessOr.Success
-            : new UserNotFoundError();
+        return userExists ? SuccessOr.Success : UserNotFoundError.Instance;
     }
 }

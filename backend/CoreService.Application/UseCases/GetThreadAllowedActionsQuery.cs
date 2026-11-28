@@ -27,7 +27,7 @@ public sealed class GetThreadAllowedActionsQueryHandler(
         CancellationToken cancellationToken)
     {
         var scopeResult = await threads.GetAuthorizationScopeAsync(query.ThreadId, cancellationToken);
-        if (!scopeResult.TryGetValue(out var scope, out var threadError)) return threadError;
+        if (!scopeResult.TryGetValueOrError(out var scope, out var threadError)) return threadError;
 
         var allowed = await policies.GetAllowedAsync(
             query.RequestedBy,

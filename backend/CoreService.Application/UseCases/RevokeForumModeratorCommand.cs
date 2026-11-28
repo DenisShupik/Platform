@@ -36,7 +36,7 @@ public sealed class RevokeForumModeratorCommandHandler(
             await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
         var scopeResult = await forums.GetAuthorizationScopeAsync(command.ForumId, cancellationToken);
-        if (!scopeResult.TryGetValue(out var scope, out var forumError)) return forumError;
+        if (!scopeResult.TryGetValueOrError(out var scope, out var forumError)) return forumError;
 
         var authorization = await policies.AuthorizeAsync(
             command.RequestedBy,
@@ -44,7 +44,7 @@ public sealed class RevokeForumModeratorCommandHandler(
             scope,
             command.RevokedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var existing = await grants.GetUnrevokedForumModeratorGrantsAsync(
             command.UserId,

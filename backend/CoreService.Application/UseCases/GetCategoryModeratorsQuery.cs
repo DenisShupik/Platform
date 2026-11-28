@@ -28,7 +28,7 @@ public sealed class GetCategoryModeratorsQueryHandler(
         HandleAsync(GetCategoryModeratorsQuery query, CancellationToken cancellationToken)
     {
         var scopeResult = await categories.GetAuthorizationScopeAsync(query.CategoryId, cancellationToken);
-        if (!scopeResult.TryGetValue(out var scope, out var categoryError)) return categoryError;
+        if (!scopeResult.TryGetValueOrError(out var scope, out var categoryError)) return categoryError;
 
         var authorization = await policies.AuthorizeAsync(
             query.RequestedBy,
@@ -36,7 +36,7 @@ public sealed class GetCategoryModeratorsQueryHandler(
             scope,
             query.EvaluatedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var appointments = await grants.GetActiveCategoryModeratorAppointmentsAsync(
             query.CategoryId,

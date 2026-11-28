@@ -6,9 +6,10 @@ using CoreService.Domain.Enums;
 using CoreService.Domain.Errors;
 using CoreService.Domain.ValueObjects;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
-using Shared.Domain.ValueObjects;
 using Shared.Domain.Errors;
+using Shared.Domain.ValueObjects;
 
 namespace CoreService.Application.UseCases;
 
@@ -43,13 +44,13 @@ public sealed class AppointCategoryModeratorCommandHandler(
             ? requestedValidUntil.ToUniversalTime()
             : (DateTime?)null;
         if (validUntil <= command.AppointedAt)
-            return new InvalidCategoryModeratorValidityError();
+            return InvalidCategoryModeratorValidityError.Instance;
 
         await using var transaction =
             await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
         var categoryResult = await categories.GetAsync(command.CategoryId, cancellationToken);
-        if (!categoryResult.TryGetValue(out var category, out var categoryError)) return categoryError;
+        if (!categoryResult.TryGetValueOrError(out var category, out var categoryError)) return categoryError;
 
         var scope = AuthorizationScope.Category(category.ForumId, category.CategoryId);
         var authorization = await policies.AuthorizeAsync(
@@ -58,9 +59,9 @@ public sealed class AppointCategoryModeratorCommandHandler(
             scope,
             command.AppointedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
-        if (!await users.IsActiveAsync(command.UserId, cancellationToken)) return new UserNotFoundError();
+        if (!await users.IsActiveAsync(command.UserId, cancellationToken)) return UserNotFoundError.Instance;
 
         var existing = await grants.GetUnrevokedCategoryModeratorGrantsAsync(
             command.UserId,

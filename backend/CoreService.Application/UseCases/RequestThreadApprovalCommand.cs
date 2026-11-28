@@ -1,9 +1,10 @@
 using System.Data;
 using CoreService.Application.Interfaces;
-using Shared.Domain.Abstractions.Results;
 using CoreService.Domain.Errors;
 using Shared.Application.Enums;
 using Shared.Application.Interfaces;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.TypeGenerator.Attributes;
 using Thread = CoreService.Domain.Entities.Thread;
@@ -49,17 +50,17 @@ public sealed class
         await using var transaction =
             await _unitOfWork.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
-        if (!(await _threadWriteRepository.GetOneAsync(command.ThreadId, LockMode.ForUpdate, cancellationToken)).TryGetValue(out var thread,
-                out var error)) return error;
+        var threadResult = await _threadWriteRepository.GetOneAsync(command.ThreadId, LockMode.ForUpdate, cancellationToken);
+        if (!threadResult.TryGetValueOrError(out var thread, out var error)) return error;
 
-        if (thread.CreatedBy != command.RequestedBy.UserId) return new NonThreadOwnerError();
+        if (thread.CreatedBy != command.RequestedBy.UserId) return NonThreadOwnerError.Instance;
 
         if (await _sanctions.IsThreadParticipationRestrictedAsync(
                 command.RequestedBy.UserId,
                 command.ThreadId,
                 command.RequestedAt,
                 cancellationToken))
-            return new PermissionDeniedError();
+            return PermissionDeniedError.Instance;
 
         if (thread.RequestApproval().TryGetFailure(out var failure)) return failure;
 

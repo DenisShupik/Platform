@@ -10,6 +10,7 @@ using LinqToDB;
 using LinqToDB.EntityFrameworkCore;
 using Mapster;
 using Shared.Domain.Abstractions;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 using Shared.Infrastructure.Extensions;
@@ -43,7 +44,7 @@ public sealed class ThreadReadRepository : IThreadReadRepository
             .FirstOrDefaultAsyncLinqToDB(cancellationToken);
 
         return scope is null
-            ? new ThreadNotFoundError()
+            ? ThreadNotFoundError.Instance
             : AuthorizationScope.Thread(scope.ForumId, scope.CategoryId, scope.ThreadId);
     }
 
@@ -63,17 +64,16 @@ public sealed class ThreadReadRepository : IThreadReadRepository
             .ProjectToType<ProjectionWithAccess<T>>()
             .FirstOrDefaultAsyncLinqToDB(cancellationToken);
 
-        if (result == null) return new ThreadNotFoundError();
-        if (!result.HasAccess) return new PermissionDeniedError();
-
-        return result.Projection;
+        return ToThreadResult(result);
     }
 
 
     public async Task<Dictionary<ThreadId, Result<T, ThreadNotFoundError, PermissionDeniedError>>> GetBulkAsync<T>(
         GetThreadsBulkQuery<T> query, CancellationToken cancellationToken) where T : notnull
     {
-        var projection = await (
+        var threads = new Dictionary<ThreadId, Result<T, ThreadNotFoundError, PermissionDeniedError>>(
+            query.ThreadIds.Count);
+        await (
                 from id in _dbContext.ToTvcLinqToDb(query.ThreadIds)
                 from t in _dbContext.Threads
                     .Where(e => e.ThreadId == id)
@@ -90,17 +90,9 @@ public sealed class ThreadReadRepository : IThreadReadRepository
                         }
                 })
             .ProjectToType<SqlKeyValue<ThreadId, ProjectionWithAccess<T>?>>()
-            .ToDictionaryAsyncLinqToDB(k => k.Key,
-                v => (Result<T, ThreadNotFoundError, PermissionDeniedError>)(
-                    v.Value == null
-                        ? new ThreadNotFoundError()
-                        : !v.Value.HasAccess
-                            ? new PermissionDeniedError()
-                            : v.Value.Projection
-                )
-                , cancellationToken);
+            .ForEachAsyncLinqToDB(row => threads.Add(row.Key, ToThreadResult(row.Value)), cancellationToken);
 
-        return projection;
+        return threads;
     }
 
     public Task<List<T>> GetReadableAsync<T>(GetReadableThreadsQuery<T> query, CancellationToken cancellationToken)
@@ -161,16 +153,14 @@ public sealed class ThreadReadRepository : IThreadReadRepository
             )
             .AsCte();
 
-        var result = await availableThreads
-                .ToDictionaryAsyncLinqToDB(k => k.ThreadId,
-                    v => (Result<Count, ThreadNotFoundError, PermissionDeniedError>)(v.CanRead == null
-                        ? new ThreadNotFoundError()
-                        : !v.CanRead.Value
-                            ? new PermissionDeniedError()
-                            : v.PostCount.GetValueOrDefault()), cancellationToken)
-            ;
-
-        return result;
+        var counts = new Dictionary<ThreadId, Result<Count, ThreadNotFoundError, PermissionDeniedError>>(query.ThreadIds.Count);
+        await availableThreads.ForEachAsyncLinqToDB(row => counts.Add(row.ThreadId, row.CanRead switch
+        {
+            null => ThreadNotFoundError.Instance,
+            false => PermissionDeniedError.Instance,
+            true => row.PostCount.GetValueOrDefault()
+        }), cancellationToken);
+        return counts;
     }
 
     public async Task<Dictionary<ThreadId, Result<T, ThreadNotFoundError, PermissionDeniedError, PostNotFoundError>>>
@@ -193,7 +183,9 @@ public sealed class ThreadReadRepository : IThreadReadRepository
             )
             .AsCte();
 
-        var result = await (
+        var latestPosts = new Dictionary<ThreadId, Result<T, ThreadNotFoundError, PermissionDeniedError, PostNotFoundError>>(
+            query.ThreadIds.Count);
+        await (
                 from at in availableThreads
                 from p in _dbContext.Posts
                     .Where(e => e.ThreadId == at.ThreadId && at.CanRead != null && at.CanRead.Value)
@@ -201,25 +193,41 @@ public sealed class ThreadReadRepository : IThreadReadRepository
                     .ThenByDescending(e => e.PostId)
                     .Take(1)
                     .DefaultIfEmpty()
-                select new SqlKeyValue<ThreadId, SqlKeyValue<bool?, Post?>>
+                select new SqlKeyValue<ThreadId, LatestPostRow<Post?>>
                 {
                     Key = at.ThreadId,
-                    Value = new SqlKeyValue<bool?, Post?>
+                    Value = new LatestPostRow<Post?>
                     {
-                        Key = at.CanRead,
-                        Value = p
+                        CanRead = at.CanRead,
+                        HasPost = p != null,
+                        Post = p
                     }
                 })
-                .ProjectToType<SqlKeyValue<ThreadId, SqlKeyValue<bool?, T?>>>()
-                .ToDictionaryAsyncLinqToDB(k => k.Key,
-                    v => (Result<T, ThreadNotFoundError, PermissionDeniedError, PostNotFoundError>)(v.Value.Key == null
-                        ? new ThreadNotFoundError()
-                        : !v.Value.Key.Value
-                            ? new PermissionDeniedError()
-                            : v.Value.Value == null
-                                ? new PostNotFoundError()
-                                : v.Value.Value), cancellationToken);
+            .ProjectToType<SqlKeyValue<ThreadId, LatestPostRow<T>>>()
+            .ForEachAsyncLinqToDB(row => latestPosts.Add(row.Key, row.Value.CanRead switch
+            {
+                null => ThreadNotFoundError.Instance,
+                false => PermissionDeniedError.Instance,
+                true => row.Value.HasPost ? row.Value.Post : PostNotFoundError.Instance
+            }), cancellationToken);
 
-        return result;
+        return latestPosts;
+    }
+
+    private readonly struct LatestPostRow<T>
+    {
+        public required bool? CanRead { get; init; }
+        public required bool HasPost { get; init; }
+        public required T Post { get; init; }
+    }
+
+    private static Result<T, ThreadNotFoundError, PermissionDeniedError> ToThreadResult<T>(
+        ProjectionWithAccess<T>? row)
+        where T : notnull
+    {
+        if (row is null) return ThreadNotFoundError.Instance;
+        if (!row.HasAccess) return PermissionDeniedError.Instance;
+
+        return row.Projection;
     }
 }

@@ -4,6 +4,7 @@ using CoreService.Domain.Errors;
 using CoreService.Domain.Interfaces;
 using CoreService.Domain.ValueObjects;
 using LinqToDB.EntityFrameworkCore;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 
 namespace CoreService.Infrastructure.Persistence.Repositories;
@@ -24,9 +25,7 @@ public sealed class ForumWriteRepository : IForumWriteRepository
             .Where(e => e.ForumId == forumId)
             .FirstOrDefaultAsyncEF(cancellationToken);
 
-        if (forum == null) return new ForumNotFoundError();
-
-        return forum;
+        return forum.ToResult(ForumNotFoundError.Instance);
     }
 
     public void Add(Forum forum)

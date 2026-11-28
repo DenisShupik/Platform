@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Domain.Abstractions;
 using Shared.Domain.ValueObjects;
+using UserService.Application.Interfaces;
 using UserService.Domain.Entities;
 using UserService.Domain.ValueObjects;
 using UserService.Infrastructure.Persistence;
@@ -12,6 +14,33 @@ public sealed class UserSearchTests
 {
     [ClassDataSource<UserServiceTestsFixture<UserSearchTests>>(Shared = SharedType.PerClass)]
     public required UserServiceTestsFixture<UserSearchTests> Fixture { get; init; }
+
+    [Test]
+    public async Task Lookups_DistinguishMissingUsersFromDefaultStructProjections(CancellationToken cancellationToken)
+    {
+        var userId = UserId.From(Guid.CreateVersion7());
+        var missingId = UserId.From(Guid.CreateVersion7());
+        await using var scope = Fixture.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<WriteApplicationDbContext>();
+        db.Users.Add(new User(userId, Username.From("disableduser"), "disabled@app.com", false, DateTime.UtcNow));
+        await db.SaveChangesAsync(cancellationToken);
+
+        var repository = scope.ServiceProvider.GetRequiredService<IUserReadRepository>();
+        var found = await repository.GetOneAsync<UserStatus>(userId, cancellationToken);
+        var absent = await repository.GetOneAsync<UserStatus>(missingId, cancellationToken);
+        var batch = await repository.GetBulkAsync<UserStatus>(new IdSet<UserId, Guid>([userId, missingId, userId]),
+            cancellationToken);
+
+        await Assert.That(found.TryGetValue(out var status)).IsTrue();
+        await Assert.That(status).IsEqualTo(default(UserStatus));
+        await Assert.That(absent.IsFailure).IsTrue();
+        await Assert.That(batch).Count().IsEqualTo(2);
+        await Assert.That(batch[userId].TryGetValue(out var bulkStatus)).IsTrue();
+        await Assert.That(bulkStatus).IsEqualTo(status);
+        await Assert.That(batch[missingId].IsFailure).IsTrue();
+    }
+
+    public readonly record struct UserStatus(bool Enabled);
 
     [Test]
     public async Task UsernameFilter_IsCaseInsensitiveAndServerSide(CancellationToken cancellationToken)

@@ -56,7 +56,7 @@ public sealed class GetCapabilityGrantsQueryHandler(
             scope,
             query.EvaluatedAt,
             cancellationToken);
-        if (authorization.TryGetFailure(out var authorizationFailure)) return authorizationFailure;
+        if (authorization.TryGetError(out var authorizationError)) return authorizationError;
 
         var result = query.IncludeInactive
             ? await grants.GetDirectGrantHistoryAsync(scope, cancellationToken)

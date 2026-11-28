@@ -1,5 +1,6 @@
 using CoreService.Application.Interfaces;
 using CoreService.Domain.Errors;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.Abstractions.Results;
 using Shared.Domain.ValueObjects;
 
@@ -15,8 +16,6 @@ public sealed class BookmarkPolicyEvaluator : IBookmarkPolicyEvaluator
         if (policy is not BookmarkPolicy.Read)
             throw new ArgumentOutOfRangeException(nameof(policy), policy, null);
 
-        return actor.UserId == bookmarkOwnerId
-            ? SuccessOr.Success
-            : new PermissionDeniedError();
+        return actor.UserId == bookmarkOwnerId ? SuccessOr.Success : PermissionDeniedError.Instance;
     }
 }

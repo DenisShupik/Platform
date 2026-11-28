@@ -138,6 +138,13 @@ internal static class ResultSyntaxFactory
 
         if (errorCount > 1)
             declaration = declaration.AddMembers(CreateErrorIndexField("_errorIndex", SyntaxKind.PrivateKeyword));
+        else
+            declaration = declaration.AddMembers(
+                CreateSingleErrorResultConstructor(),
+                CreateTryGetValue(
+                    "TryGetValueOrError",
+                    CreateErrorOutParameter(onSuccess: false),
+                    ReadSingleError()));
 
         declaration = declaration.AddMembers(
             CreateResultValueConstructor(errorCount),
@@ -152,9 +159,10 @@ internal static class ResultSyntaxFactory
         return declaration.AddMembers(
             CreateIsSuccessProperty(),
             CreateIsFailureProperty(),
-            CreateTryGetValue(errorCount, includeFailure: false),
-            CreateTryGetValue(errorCount, includeFailure: true),
+            CreateTryGetValue(),
+            CreateTryGetValue("TryGetValue", CreateFailureOutParameter(errorCount), CreateFailureExpression(errorCount)),
             CreateTryGetFailure(errorCount),
+            CreateGetValueOrThrow(errorCount),
             CreateResultMatch(errorCount),
             CreateResultSwitch(errorCount),
             CreateMap(errorCount),
@@ -174,6 +182,9 @@ internal static class ResultSyntaxFactory
 
         if (errorCount > 1)
             declaration = declaration.AddMembers(CreateErrorIndexField("_errorIndex", SyntaxKind.PrivateKeyword));
+        else
+            declaration = declaration.AddMembers(
+                CreateTryGetFailure("TryGetError", CreateErrorOutParameter(onSuccess: true), ReadSingleError()));
 
         declaration = declaration.AddMembers(
             CreateSuccessOrSuccessConstructor(errorCount),
@@ -321,6 +332,16 @@ internal static class ResultSyntaxFactory
             .WithSemicolonToken(Token(SyntaxKind.SemicolonToken));
     }
 
+    private static ConstructorDeclarationSyntax CreateSingleErrorResultConstructor() =>
+        ConstructorDeclaration("Result")
+            .AddModifiers(Token(SyntaxKind.PublicKeyword))
+            .AddParameterListParameters(Parameter(Identifier("error")).WithType(ErrorType(1)))
+            .WithInitializer(ConstructorInitializer(
+                SyntaxKind.ThisConstructorInitializer,
+                ArgumentList(SingletonSeparatedList(
+                    Argument(Cast(IdentifierName("Error"), IdentifierName("error")))))))
+            .WithBody(Block());
+
     private static ConstructorDeclarationSyntax CreateResultValueConstructor(int errorCount)
     {
         var statements = new List<StatementSyntax>
@@ -394,8 +415,8 @@ internal static class ResultSyntaxFactory
     private static IEnumerable<MemberDeclarationSyntax> CreateFailureConversions(string targetName, int errorCount)
     {
         for (var length = 1; length <= errorCount; length++)
-        for (var start = 1; start <= errorCount - length + 1; start++)
-            yield return CreateFailureConversion(targetName, errorCount, start, length);
+            for (var start = 1; start <= errorCount - length + 1; start++)
+                yield return CreateFailureConversion(targetName, errorCount, start, length);
     }
 
     private static ConversionOperatorDeclarationSyntax CreateFailureConversion(
@@ -405,20 +426,23 @@ internal static class ResultSyntaxFactory
         int length)
     {
         var sourceErrorTypes = Enumerable.Range(start, length).Select(ErrorType).ToArray();
-        var arms = Enumerable.Range(1, length)
-            .Select(sourceIndex =>
-            {
-                var arguments = new List<ArgumentSyntax>
-                {
-                    Argument(InvokeMember("failure", "GetErrorOrThrow"))
-                };
-                if (errorCount > 1) arguments.Add(Argument(ByteLiteral(start + sourceIndex - 1)));
+        var arguments = new List<ArgumentSyntax>
+        {
+            Argument(InvokeMember("failure", "GetErrorOrThrow"))
+        };
 
-                return SwitchExpressionArm(
-                    ConstantPattern(NumericLiteral(sourceIndex)),
-                    ImplicitObjectCreationExpression().AddArgumentListArguments(arguments.ToArray()));
-            })
-            .Append(CreateInvalidFailureArm(UnionType(targetName, errorCount)));
+        if (errorCount > 1)
+        {
+            // Source errors form a contiguous slice of the target error list.
+            ExpressionSyntax index = length == 1 ? ByteLiteral(start) : IdentifierName("failure").Member("Index");
+            if (length > 1 && start > 1)
+            {
+                index = Cast(PredefinedType(Token(SyntaxKind.ByteKeyword)), ParenthesizedExpression(
+                    BinaryExpression(SyntaxKind.AddExpression, index, NumericLiteral(start - 1))));
+            }
+
+            arguments.Add(Argument(index));
+        }
 
         return ConversionOperatorDeclaration(Token(SyntaxKind.ImplicitKeyword), UnionType(targetName, errorCount))
             .AddModifiers(Token(SyntaxKind.PublicKeyword), Token(SyntaxKind.StaticKeyword))
@@ -426,8 +450,7 @@ internal static class ResultSyntaxFactory
                 Parameter(Identifier("failure")).WithType(GenericName("Failure")
                     .AddTypeArgumentListArguments(sourceErrorTypes)))
             .WithExpressionBody(ArrowExpressionClause(
-                SwitchExpression(IdentifierName("failure").Member("Index"))
-                    .WithArms(SeparatedList(arms))))
+                ImplicitObjectCreationExpression().AddArgumentListArguments(arguments.ToArray())))
             .WithSemicolonToken(Token(SyntaxKind.SemicolonToken));
     }
 
@@ -447,9 +470,12 @@ internal static class ResultSyntaxFactory
                 PrefixUnaryExpression(SyntaxKind.LogicalNotExpression, IdentifierName("IsSuccess"))))
             .WithSemicolonToken(Token(SyntaxKind.SemicolonToken));
 
-    private static MethodDeclarationSyntax CreateTryGetValue(int errorCount, bool includeFailure)
+    private static MethodDeclarationSyntax CreateTryGetValue(
+        string methodName = "TryGetValue",
+        ParameterSyntax? failureParameter = null,
+        ExpressionSyntax? failureValue = null)
     {
-        var method = MethodDeclaration(PredefinedType(Token(SyntaxKind.BoolKeyword)), "TryGetValue")
+        var method = MethodDeclaration(PredefinedType(Token(SyntaxKind.BoolKeyword)), methodName)
             .AddAttributeLists(AggressiveInliningAttribute())
             .AddModifiers(Token(SyntaxKind.PublicKeyword))
             .AddParameterListParameters(
@@ -458,15 +484,13 @@ internal static class ResultSyntaxFactory
                     .AddModifiers(Token(SyntaxKind.OutKeyword))
                     .WithType(NullableType(IdentifierName("TValue"))));
 
-        if (includeFailure)
-            method = method.AddParameterListParameters(
-                Parameter(Identifier("failure"))
-                    .AddModifiers(Token(SyntaxKind.OutKeyword))
-                    .WithType(FailureType(errorCount)));
-
         var successStatements = new List<StatementSyntax> { Assign("value", IdentifierName("_value")) };
-        if (includeFailure)
-            successStatements.Add(Assign("failure", LiteralExpression(SyntaxKind.DefaultLiteralExpression)));
+        if (failureParameter is not null)
+        {
+            method = method.AddParameterListParameters(failureParameter);
+            successStatements.Add(Assign(
+                failureParameter.Identifier.Text, LiteralExpression(SyntaxKind.DefaultLiteralExpression)));
+        }
         successStatements.Add(ReturnStatement(LiteralExpression(SyntaxKind.TrueLiteralExpression)));
 
         var statements = new List<StatementSyntax>
@@ -474,27 +498,61 @@ internal static class ResultSyntaxFactory
             IfStatement(IdentifierName("IsSuccess"), Block(successStatements)),
             Assign("value", LiteralExpression(SyntaxKind.DefaultLiteralExpression))
         };
-        if (includeFailure) statements.Add(Assign("failure", CreateFailureExpression(errorCount)));
+        if (failureParameter is not null)
+            statements.Add(Assign(failureParameter.Identifier.Text, failureValue!));
         statements.Add(ReturnStatement(LiteralExpression(SyntaxKind.FalseLiteralExpression)));
 
         return method.AddBodyStatements(statements.ToArray());
     }
 
+    private static ParameterSyntax CreateFailureOutParameter(int errorCount) =>
+        Parameter(Identifier("failure"))
+            .AddModifiers(Token(SyntaxKind.OutKeyword))
+            .WithType(FailureType(errorCount));
+
+    private static ParameterSyntax CreateErrorOutParameter(bool onSuccess) =>
+        Parameter(Identifier("error"))
+            .AddAttributeLists(NotNullWhenAttribute(onSuccess))
+            .AddModifiers(Token(SyntaxKind.OutKeyword))
+            .WithType(NullableType(ErrorType(1)));
+
+    private static ExpressionSyntax ReadSingleError() =>
+        Cast(ErrorType(1), PostfixUnaryExpression(
+            SyntaxKind.SuppressNullableWarningExpression, IdentifierName("_state")));
+
     private static MethodDeclarationSyntax CreateTryGetFailure(int errorCount) =>
-        MethodDeclaration(PredefinedType(Token(SyntaxKind.BoolKeyword)), "TryGetFailure")
+        CreateTryGetFailure("TryGetFailure", CreateFailureOutParameter(errorCount), CreateFailureExpression(errorCount));
+
+    private static MethodDeclarationSyntax CreateTryGetFailure(
+        string methodName,
+        ParameterSyntax output,
+        ExpressionSyntax failureValue) =>
+        MethodDeclaration(PredefinedType(Token(SyntaxKind.BoolKeyword)), methodName)
             .AddModifiers(Token(SyntaxKind.PublicKeyword))
-            .AddParameterListParameters(
-                Parameter(Identifier("failure"))
-                    .AddModifiers(Token(SyntaxKind.OutKeyword))
-                    .WithType(FailureType(errorCount)))
+            .AddParameterListParameters(output)
             .AddBodyStatements(
                 IfStatement(
                     IdentifierName("IsSuccess"),
                     Block(
-                        Assign("failure", LiteralExpression(SyntaxKind.DefaultLiteralExpression)),
+                        Assign(output.Identifier.Text, LiteralExpression(SyntaxKind.DefaultLiteralExpression)),
                         ReturnStatement(LiteralExpression(SyntaxKind.FalseLiteralExpression)))),
-                Assign("failure", CreateFailureExpression(errorCount)),
+                Assign(output.Identifier.Text, failureValue),
                 ReturnStatement(LiteralExpression(SyntaxKind.TrueLiteralExpression)));
+
+    private static MethodDeclarationSyntax CreateGetValueOrThrow(int errorCount)
+    {
+        var errorType = errorCount == 1 ? ErrorType(1) : IdentifierName("Error");
+        var error = Cast(errorType, PostfixUnaryExpression(
+            SyntaxKind.SuppressNullableWarningExpression, IdentifierName("_state")));
+
+        return MethodDeclaration(IdentifierName("TValue"), "GetValueOrThrow")
+            .AddModifiers(Token(SyntaxKind.PublicKeyword))
+            .AddParameterListParameters(
+                Parameter(Identifier("createException")).WithType(FuncType(errorType, IdentifierName("Exception"))))
+            .AddBodyStatements(
+                IfStatement(IdentifierName("IsSuccess"), ReturnStatement(IdentifierName("_value"))),
+                ThrowStatement(Invoke("createException", error)));
+    }
 
     private static MethodDeclarationSyntax CreateResultMatch(int errorCount) =>
         MethodDeclaration(IdentifierName("TResult"), "Match")
