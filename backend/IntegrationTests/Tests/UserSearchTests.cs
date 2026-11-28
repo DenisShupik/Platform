@@ -2,6 +2,8 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Domain.Abstractions;
+using Shared.Domain.Abstractions.Errors;
+using Shared.Domain.Errors;
 using Shared.Domain.ValueObjects;
 using UserService.Application.Interfaces;
 using UserService.Domain.Entities;
@@ -37,7 +39,8 @@ public sealed class UserSearchTests
         await Assert.That(batch).Count().IsEqualTo(2);
         await Assert.That(batch[userId].TryGetValue(out var bulkStatus)).IsTrue();
         await Assert.That(bulkStatus).IsEqualTo(status);
-        await Assert.That(batch[missingId].IsFailure).IsTrue();
+        await Assert.That(batch[missingId].TryGetValueOrError(out _, out var missingUser)).IsFalse();
+        await Assert.That(ReferenceEquals(missingUser, UserNotFoundError.Instance)).IsTrue();
     }
 
     public readonly record struct UserStatus(bool Enabled);

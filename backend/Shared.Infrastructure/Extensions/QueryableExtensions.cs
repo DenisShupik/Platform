@@ -25,12 +25,25 @@ public static class QueryableExtensions
         source.Select(value => new SqlRow<T> { Exists = true, Value = value });
 
     public static async Task<Dictionary<TKey, Result<TValue, TError>>> ToResultDictionaryAsync<TKey, TValue, TError>(
-        this IQueryable<SqlLookupRow<TKey, TValue>> source, int count, Func<TKey, TError> missing,
+        this IQueryable<SqlLookupRow<TKey, TValue, TError>> source, int count, CancellationToken cancellationToken)
+        where TKey : notnull
+        where TValue : notnull
+        where TError : Error, IStatelessError<TError>, new()
+    {
+        var results = new Dictionary<TKey, Result<TValue, TError>>(count);
+        await source.ForEachAsyncLinqToDB(row =>
+            results.Add(row.Key, row.Exists ? row.Value : IStatelessError<TError>.Instance), cancellationToken);
+        return results;
+    }
+
+    public static async Task<Dictionary<TKey, Result<TValue, TError>>> ToResultDictionaryAsync<TKey, TValue, TError>(
+        this IQueryable<SqlLookupRow<TKey, TValue, TError>> source, int count, Func<TKey, TError> missing,
         CancellationToken cancellationToken)
         where TKey : notnull
         where TValue : notnull
         where TError : Error
     {
+        ArgumentNullException.ThrowIfNull(missing);
         var results = new Dictionary<TKey, Result<TValue, TError>>(count);
         await source.ForEachAsyncLinqToDB(row =>
             results.Add(row.Key, row.Exists ? row.Value : missing(row.Key)), cancellationToken);

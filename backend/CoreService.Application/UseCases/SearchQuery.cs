@@ -11,15 +11,15 @@ using Shared.Domain.ValueObjects;
 
 namespace CoreService.Application.UseCases;
 
+using QueryResult = Result<SearchResultsDto, InvalidSearchCursorError, InvalidSearchPaginationError>;
+
 public enum SearchQuerySortType : byte
 {
     Relevance = 0,
     Newest = 1
 }
 
-public sealed class SearchQuery : SingleSortPagedQuery<
-    Result<SearchResultsDto, InvalidSearchCursorError, InvalidSearchPaginationError>,
-    SearchQuerySortType>
+public sealed class SearchQuery : SingleSortPagedQuery<QueryResult, SearchQuerySortType>
 {
     public required SearchTerm Term { get; init; }
     public required SearchResultType? Type { get; init; }
@@ -27,10 +27,11 @@ public sealed class SearchQuery : SingleSortPagedQuery<
     public required ActorContext? QueriedBy { get; init; }
 }
 
-public sealed class SearchQueryHandler : IQueryHandler<
-    SearchQuery,
-    Result<SearchResultsDto, InvalidSearchCursorError, InvalidSearchPaginationError>>
+public sealed class SearchQueryHandler : IQueryHandler<SearchQuery, QueryResult>
 {
+    private static readonly Task<QueryResult> InvalidPagination =
+        Task.FromResult<QueryResult>(InvalidSearchPaginationError.Instance);
+
     private readonly ISearchReadRepository _repository;
 
     public SearchQueryHandler(ISearchReadRepository repository)
@@ -38,15 +39,12 @@ public sealed class SearchQueryHandler : IQueryHandler<
         _repository = repository;
     }
 
-    public Task<Result<SearchResultsDto, InvalidSearchCursorError, InvalidSearchPaginationError>> HandleAsync(
+    public Task<QueryResult> HandleAsync(
         SearchQuery query,
         CancellationToken cancellationToken)
     {
         if (query.Cursor is not null && query.Offset != PaginationOffset.Default)
-        {
-            return Task.FromResult<Result<SearchResultsDto, InvalidSearchCursorError, InvalidSearchPaginationError>>(
-                InvalidSearchPaginationError.Instance);
-        }
+            return InvalidPagination;
 
         return _repository.SearchAsync(query, cancellationToken);
     }

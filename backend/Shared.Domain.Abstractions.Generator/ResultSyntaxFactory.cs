@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Shared.Generator;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
+using static Shared.Generator.SyntaxExtensions;
 
 namespace Shared.Domain.Abstractions.Generator;
 
@@ -862,10 +863,6 @@ internal static class ResultSyntaxFactory
         params ExpressionSyntax[] arguments) =>
         InvocationExpression(target.Member(method))
             .AddArgumentListArguments(arguments.Select(Argument).ToArray());
-
-    private static ArgumentSyntax OutVarArgument(string name) =>
-        Argument(DeclarationExpression(IdentifierName("var"), SingleVariableDesignation(Identifier(name))))
-            .WithRefKindKeyword(Token(SyntaxKind.OutKeyword));
 
     private static LiteralExpressionSyntax StringLiteral(string value) =>
         LiteralExpression(SyntaxKind.StringLiteralExpression, Literal(value));

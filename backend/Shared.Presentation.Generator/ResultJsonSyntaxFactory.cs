@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Shared.Generator;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
+using static Shared.Generator.SyntaxExtensions;
 
 namespace Shared.Presentation.Generator;
 
@@ -131,7 +132,9 @@ internal static class ResultJsonSyntaxFactory
             .AddParameterListParameters(
                 Parameter(Identifier("typeToConvert")).WithType(IdentifierName("Type")),
                 Parameter(Identifier("options")).WithType(IdentifierName("JsonSerializerOptions")))
-            .WithBody(Block(genericArguments, ParseStatement("ResultJsonErrorCase.ValidateDiscriminators(genericArguments.AsSpan(1));"),
+            .WithBody(Block(genericArguments,
+                ExpressionStatement(Invoke(IdentifierName("ResultJsonErrorCase").Member("ValidateDiscriminators"),
+                    Argument(Invoke(IdentifierName("genericArguments").Member("AsSpan"), Argument(NumericLiteral(1)))))),
                 converterType, returnConverter));
     }
 
@@ -142,7 +145,8 @@ internal static class ResultJsonSyntaxFactory
         var cases = Enumerable.Range(1, errorCount).Select(index =>
             Argument(ObjectCreationExpression(GenericName("ResultJsonErrorCase")
                     .AddTypeArgumentListArguments(resultType, ErrorType(index)))
-                .AddArgumentListArguments(Argument(IdentifierName("options")), Argument(ParseExpression("static error => error")))));
+                .AddArgumentListArguments(Argument(IdentifierName("options")),
+                    Argument(StaticLambda("error", IdentifierName("error"))))));
 
         var constructor = ConstructorDeclaration("ResultJsonConverter")
             .AddModifiers(Token(SyntaxKind.PublicKeyword))
@@ -170,20 +174,35 @@ internal static class ResultJsonSyntaxFactory
 
     private static MethodDeclarationSyntax CreateWriteContents(int errorCount)
     {
-        var accessor = errorCount == 1 ? "TryGetValueOrError(out var value, out var error)" : "TryGetValue(out var value, out var failure)";
+        var single = errorCount == 1;
+        var read = Invoke(IdentifierName("result").Member(single ? "TryGetValueOrError" : "TryGetValue"),
+            OutVarArgument("value"), OutVarArgument(single ? "error" : "failure"));
+        var writer = Argument(IdentifierName("writer"));
+        var options = Argument(IdentifierName("options"));
         var statements = new List<StatementSyntax>
         {
-            IfStatement(ParseExpression($"result.{accessor}"),
-                Block(ParseStatement("WriteValue(writer, value, options);"), ReturnStatement()))
+            IfStatement(read, Block(
+                ExpressionStatement(Invoke(IdentifierName("WriteValue"), writer, Argument(IdentifierName("value")), options)),
+                ReturnStatement()))
         };
-        if (errorCount == 1)
-            statements.Add(ParseStatement("WriteError(writer, 0, error, options);"));
-        else
+        if (!single)
         {
-            var selectors = Enumerable.Range(0, errorCount).Select(index => $"static e => ({index}, e)");
-            statements.Add(ParseStatement($"var (index, error) = failure.Match<(int, Error)>({string.Join(", ", selectors)});"));
-            statements.Add(ParseStatement("WriteError(writer, index, error, options);"));
+            var tuple = TupleType(SeparatedList(new[]
+            {
+                TupleElement(PredefinedType(Token(SyntaxKind.IntKeyword))), TupleElement(IdentifierName("Error"))
+            }));
+            var selectors = Enumerable.Range(0, errorCount).Select(index => Argument(StaticLambda("e",
+                TupleExpression(SeparatedList(new[] { Argument(NumericLiteral(index)), Argument(IdentifierName("e")) })))));
+            var match = InvocationExpression(IdentifierName("failure").GenericMember("Match", tuple))
+                .WithArgumentList(ArgumentList(SeparatedList(selectors)));
+            var variables = ParenthesizedVariableDesignation(SeparatedList<VariableDesignationSyntax>(
+                new[] { SingleVariableDesignation(Identifier("index")), SingleVariableDesignation(Identifier("error")) }));
+            statements.Add(ExpressionStatement(AssignmentExpression(SyntaxKind.SimpleAssignmentExpression,
+                DeclarationExpression(IdentifierName("var"), variables), match)));
         }
+
+        statements.Add(ExpressionStatement(Invoke(IdentifierName("WriteError"), writer,
+            Argument(single ? NumericLiteral(0) : IdentifierName("index")), Argument(IdentifierName("error")), options)));
 
         return MethodDeclaration(PredefinedType(Token(SyntaxKind.VoidKeyword)), "WriteContents")
             .AddModifiers(Token(SyntaxKind.ProtectedKeyword), Token(SyntaxKind.OverrideKeyword))

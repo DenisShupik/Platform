@@ -51,14 +51,14 @@ public sealed class UserReadRepository : IUserReadRepository
                 from p in _dbContext.Users
                     .Where(x => x.UserId == id)
                     .DefaultIfEmpty()
-                select new SqlLookupRow<UserId, User?>
+                select new
                 {
                     Key = id,
                     Exists = p != null,
                     Value = p
                 })
-            .ProjectToType<SqlLookupRow<UserId, T>>()
-            .ToResultDictionaryAsync(userIds.Count, static _ => UserNotFoundError.Instance, cancellationToken);
+            .ProjectToType<SqlLookupRow<UserId, T, UserNotFoundError>>()
+            .ToResultDictionaryAsync(userIds.Count, cancellationToken);
     }
 
     public async Task<IReadOnlyList<T>> GetAllAsync<T>(GetUsersPagedQuery<T> request,

@@ -66,14 +66,14 @@ public sealed class ForumReadRepository : IForumReadRepository
                     .WhereCanRead(_dbContext, query.QueriedBy, DateTime.UtcNow)
                     .Where(e => e.ForumId == id)
                     .DefaultIfEmpty()
-                select new SqlLookupRow<ForumId, Forum?>
+                select new
                 {
                     Key = id,
                     Exists = f != null,
                     Value = f
                 })
-            .ProjectToType<SqlLookupRow<ForumId, T>>()
-            .ToResultDictionaryAsync(query.ForumIds.Count, static _ => ForumNotFoundError.Instance, cancellationToken);
+            .ProjectToType<SqlLookupRow<ForumId, T, ForumNotFoundError>>()
+            .ToResultDictionaryAsync(query.ForumIds.Count, cancellationToken);
     }
 
     public async Task<IReadOnlyList<T>> GetAllAsync<T>(GetForumsPagedQuery<T> query,
@@ -132,12 +132,12 @@ public sealed class ForumReadRepository : IForumReadRepository
                     .DefaultIfEmpty()
                 group c by f
                 into g
-                select new SqlLookupRow<ForumId, Count>
+                select new SqlLookupRow<ForumId, Count, ForumNotFoundError>
                 {
                     Key = g.Key.ForumId,
                     Exists = g.Key.Exists,
                     Value = Count.From(g.CountExt(e => e.CategoryId))
                 })
-            .ToResultDictionaryAsync(query.ForumIds.Count, static _ => ForumNotFoundError.Instance, cancellationToken);
+            .ToResultDictionaryAsync(query.ForumIds.Count, cancellationToken);
     }
 }

@@ -362,7 +362,8 @@ public sealed class Generator : IIncrementalGenerator
                 UsingDirective(ParseName("System.Linq.Expressions")),
                 UsingDirective(ParseName("Shared.Application.Enums")),
                 UsingDirective(ParseName("Shared.Application.Interfaces")),
-                UsingDirective(ParseName("static Shared.Infrastructure.Extensions.QueryableExtensions"))
+                UsingDirective(ParseName("Shared.Infrastructure.Extensions.QueryableExtensions"))
+                    .WithStaticKeyword(Token(SyntaxKind.StaticKeyword))
             )
             .AddMembers(topLevelMember)
             .ApplyGeneratorDefaults();

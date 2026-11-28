@@ -67,14 +67,14 @@ public sealed class CategoryReadRepository : ICategoryReadRepository
                     .WhereCanRead(_dbContext, query.QueriedBy, DateTime.UtcNow)
                     .Where(e => e.CategoryId == id)
                     .DefaultIfEmpty()
-                select new SqlLookupRow<CategoryId, Category?>
+                select new
                 {
                     Key = id,
                     Exists = p != null,
                     Value = p
                 })
-            .ProjectToType<SqlLookupRow<CategoryId, T>>()
-            .ToResultDictionaryAsync(query.CategoryIds.Count, static id => new CategoryNotFoundError(id), cancellationToken);
+            .ProjectToType<SqlLookupRow<CategoryId, T, CategoryNotFoundError>>()
+            .ToResultDictionaryAsync(query.CategoryIds.Count, static id => new(id), cancellationToken);
     }
 
     public async Task<IReadOnlyList<T>> GetAllAsync<T>(GetCategoriesPagedQuery<T> query,
@@ -126,13 +126,13 @@ public sealed class CategoryReadRepository : ICategoryReadRepository
                     .DefaultIfEmpty()
                 group thread by category
                 into g
-                select new SqlLookupRow<CategoryId, Count>
+                select new SqlLookupRow<CategoryId, Count, CategoryNotFoundError>
                 {
                     Key = g.Key.CategoryId,
                     Exists = g.Key.Exists,
                     Value = Count.From(g.CountExt(e => e.ThreadId))
                 })
-            .ToResultDictionaryAsync(query.CategoryIds.Count, static id => new CategoryNotFoundError(id), cancellationToken);
+            .ToResultDictionaryAsync(query.CategoryIds.Count, static id => new(id), cancellationToken);
     }
 
     public async Task<Result<IReadOnlyList<T>, CategoryNotFoundError>> GetCategoryThreadsAsync<T>(
@@ -227,13 +227,13 @@ public sealed class CategoryReadRepository : ICategoryReadRepository
                     .DefaultIfEmpty()
                 group thread by category
                 into g
-                select new SqlLookupRow<CategoryId, Count>
+                select new SqlLookupRow<CategoryId, Count, CategoryNotFoundError>
                 {
                     Key = g.Key.CategoryId,
                     Exists = g.Key.Exists,
                     Value = Count.From(g.Sum(thread => thread == null ? 0 : (int)thread.PostCount))
                 })
-            .ToResultDictionaryAsync(query.CategoryIds.Count, static id => new CategoryNotFoundError(id), cancellationToken);
+            .ToResultDictionaryAsync(query.CategoryIds.Count, static id => new(id), cancellationToken);
     }
 
     public async Task<Dictionary<CategoryId, T>> GetCategoriesPostsLatestAsync<T>(

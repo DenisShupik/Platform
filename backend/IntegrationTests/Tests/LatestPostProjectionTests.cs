@@ -9,6 +9,7 @@ using Shared.Application.Abstractions;
 using Shared.Application.Enums;
 using Shared.Application.ValueObjects;
 using Shared.Domain.Abstractions;
+using Shared.Domain.Abstractions.Errors;
 using Shared.Domain.ValueObjects;
 
 namespace IntegrationTests.Tests;
@@ -41,7 +42,8 @@ public sealed class LatestPostProjectionTests
         await Assert.That(absentForum.IsFailure).IsTrue();
         await Assert.That(forumBatch[forumId].TryGetValue(out var bulkForumDate)).IsTrue();
         await Assert.That(bulkForumDate).IsEqualTo(forumDate);
-        await Assert.That(forumBatch[missingForum].IsFailure).IsTrue();
+        await Assert.That(forumBatch[missingForum].TryGetValueOrError(out _, out var forumError)).IsFalse();
+        await Assert.That(ReferenceEquals(forumError, ForumNotFoundError.Instance)).IsTrue();
 
         var category = await categories.GetOneAsync<CreationDate>(
             new() { CategoryId = categoryId, QueriedBy = actor }, cancellationToken);

@@ -6,6 +6,8 @@ This is the index of canonical implementations for backend work. Inspect the lin
 
 Use the presentation source generator for route, query, body, and authenticated-user binding.
 
+Build generated C# declarations, statements and expressions with Roslyn syntax nodes. The endpoint and Result JSON generators serialize the completed compilation unit at the `AddSource` boundary.
+
 - Generated JSON body and authenticated request: `CoreService/Presentation/Rest/Dtos/CreateForumRequestBody.cs`
 - Generated route/query request: `CoreService/Presentation/Rest/Dtos/GetForumRequest.cs`
 - Endpoint consuming the generated request: `CoreService/Presentation/Rest/CreateForumAsync.cs`
@@ -66,6 +68,10 @@ Alias naming conventions:
 
 Do not create a wrapper class or DTO merely to shorten a generic type. Keep a real named type when it owns contract fields, validation, behavior, serialization identity, or domain meaning; an alias is not a replacement for such a type.
 
+## Stateless errors
+
+Use `IStatelessError<TSelf>` for an immutable error that carries no request-specific data. An `async` handler can return the shared error instance directly. `SearchQueryHandler` returns a precomputed `Task<QueryResult>` for invalid pagination and forwards other requests to the repository.
+
 ## Bulk REST lookups
 
 Use the literal `bulk` route segment for an operation that accepts a collection of resource identifiers at the same route depth as a singular resource operation.
@@ -77,6 +83,8 @@ Use the literal `bulk` route segment for an operation that accepts a collection 
 For example, bookmark membership lookup uses `GET api/posts/bookmarks/bulk/{postIds}`, while creation and deletion use `POST` and `DELETE api/posts/bookmarks/{postId}`.
 
 `ThreadReadRepository.GetBulkAsync` and `GetThreadsPostsLatestAsync` return one entry per distinct requested ID, including an error entry for a missing or inaccessible thread. They allocate the dictionary with `query.ThreadIds.Count` and fill it in one pass with `ForEachAsyncLinqToDB`.
+
+For a projected lookup, `SqlLookupRow<TKey, TValue, TError>` carries the missing-row error type. `ToResultDictionaryAsync(count, cancellationToken)` uses its shared instance for a stateless error. Supply a factory such as `static id => new(id)` when the error carries the missing key.
 
 In a JSON `Result`, `error.$type` names the concrete error and selects its payload schema. All concrete errors sent over the wire must be declared with distinct type names. When a caller explicitly returns a derived error through a declared base alternative, the envelope also carries `errorCase` with that base type's name. This preserves the branch selected by `Match` across a round trip.
 

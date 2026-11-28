@@ -35,7 +35,7 @@ namespace Shared.Generator
             ParseTypeName(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
 
         public static TypeSyntax GetGlobalNestedName(this ITypeSymbol type, string name) =>
-            ParseTypeName(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "." + name);
+            QualifiedName(ParseName(type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)), IdentifierName(name));
 
         public static bool HasInitializer(this IFieldSymbol field)
         {
@@ -54,6 +54,13 @@ namespace Shared.Generator
 
     public static class SyntaxExtensions
     {
+        public static ArgumentSyntax OutVarArgument(string name) =>
+            Argument(DeclarationExpression(IdentifierName("var"), SingleVariableDesignation(Identifier(name))))
+                .WithRefKindKeyword(Token(SyntaxKind.OutKeyword));
+
+        public static SimpleLambdaExpressionSyntax StaticLambda(string parameter, ExpressionSyntax expression) =>
+            SimpleLambdaExpression(Parameter(Identifier(parameter)), expression).AddModifiers(Token(SyntaxKind.StaticKeyword));
+
         public static TSyntax ApplyGeneratorDefaults<TSyntax>(this TSyntax node) where TSyntax : SyntaxNode
         {
             return node.WithLeadingTrivia(

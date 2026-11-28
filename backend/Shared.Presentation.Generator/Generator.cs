@@ -487,8 +487,8 @@ public sealed partial class Generator : IIncrementalGenerator
                                         authorizeMode == AuthorizeMode.Required
                                             ? ArgumentList(
                                                 SingletonSeparatedList(
-                                                    Argument(ParseExpression(
-                                                        "global::Shared.Presentation.Authorization.AuthenticationPolicies.PublicApi"))))
+                                                    Argument(ParseName("global::Shared.Presentation.Authorization.AuthenticationPolicies")
+                                                        .Member("PublicApi"))))
                                             : ArgumentList()))))
             };
 
@@ -552,7 +552,8 @@ public sealed partial class Generator : IIncrementalGenerator
                 UsingDirective(ParseName("Shared.Presentation.Exceptions")),
                 UsingDirective(ParseName("Shared.Presentation.Binding")),
                 UsingDirective(ParseName("Shared.Domain.ValueObjects")),
-                UsingDirective(ParseName("static Shared.Presentation.Extensions.HttpContextExtensions"))
+                UsingDirective(ParseName("Shared.Presentation.Extensions.HttpContextExtensions"))
+                    .WithStaticKeyword(Token(SyntaxKind.StaticKeyword))
             )
             .AddMembers(topLevelMember)
             .ApplyGeneratorDefaults();
